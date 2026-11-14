@@ -99,4 +99,62 @@ class ExampleRobolectricTest {
         val inflatedView = views.apply(context, null)
         assertNotNull(inflatedView)
     }
+
+    @Test
+    fun `exact alarm clock schedules prayer at exact zero second and does not reschedule same day after firing`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = com.example.data.preferences.PrayerPreferences(context)
+        prefs.timeMode = TimeMode.WINTER
+        prefs.setAlarmConfig(PrayerType.MAGHRIB, true, 0)
+
+        com.example.service.PrayerAlarmDedup.clearAll(context)
+
+        val scheduler = com.example.service.PrayerAlarmScheduler(context)
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+        val shadowAlarmManager = org.robolectric.Shadows.shadowOf(alarmManager)
+
+        scheduler.scheduleAllPrayers()
+
+        val scheduledAlarms = shadowAlarmManager.scheduledAlarms
+        val maghribAlarm = scheduledAlarms.find { scheduled ->
+            val pendingIntent = scheduled.operation
+            val shadowPi = org.robolectric.Shadows.shadowOf(pendingIntent)
+            shadowPi.savedIntent?.getStringExtra(com.example.service.PrayerAlarmScheduler.EXTRA_PRAYER_ID) == PrayerType.MAGHRIB.id
+        }
+        val nonNullMaghrib = requireNotNull(maghribAlarm) { "Maghrib alarm should be scheduled" }
+
+        val cal = java.util.Calendar.getInstance().apply {
+            timeInMillis = nonNullMaghrib.triggerAtMs
+        }
+        assertEquals(0, cal.get(java.util.Calendar.SECOND))
+        assertEquals(0, cal.get(java.util.Calendar.MILLISECOND))
+
+        val savedIntent = org.robolectric.Shadows.shadowOf(nonNullMaghrib.operation).savedIntent!!
+        assertEquals(0, savedIntent.getIntExtra(com.example.service.PrayerAlarmScheduler.EXTRA_OFFSET_MINUTES, -1))
+        val dayKey = savedIntent.getStringExtra(com.example.service.PrayerAlarmScheduler.EXTRA_PRAYER_DAY_KEY)!!
+
+        // Simulate receiving the alarm (even if fired slightly early), verify dedup & tomorrow rescheduling
+        val firstAllowed = com.example.service.PrayerAlarmDedup.shouldProcessTrigger(
+            context, PrayerType.MAGHRIB.id, dayKey, 0, nonNullMaghrib.triggerAtMs, nonNullMaghrib.triggerAtMs - 120_000L
+        )
+        assertEquals(true, firstAllowed)
+        com.example.service.PrayerAlarmDedup.markTriggered(
+            context, PrayerType.MAGHRIB.id, dayKey, 0, nonNullMaghrib.triggerAtMs, nonNullMaghrib.triggerAtMs - 120_000L
+        )
+
+        // Second trigger 5 minutes later must be suppressed!
+        val secondAllowed = com.example.service.PrayerAlarmDedup.shouldProcessTrigger(
+            context, PrayerType.MAGHRIB.id, dayKey, 0, 0L, nonNullMaghrib.triggerAtMs + 180_000L
+        )
+        assertEquals(false, secondAllowed)
+
+        // Rescheduling after Maghrib fired must move Maghrib to tomorrow (strictly > original trigger)
+        scheduler.scheduleAllPrayers(excludeTodayForPrayer = PrayerType.MAGHRIB)
+        val updatedMaghrib = shadowAlarmManager.scheduledAlarms.findLast { scheduled ->
+            val shadowPi = org.robolectric.Shadows.shadowOf(scheduled.operation)
+            shadowPi.savedIntent?.getStringExtra(com.example.service.PrayerAlarmScheduler.EXTRA_PRAYER_ID) == PrayerType.MAGHRIB.id
+        }
+        val nonNullUpdated = requireNotNull(updatedMaghrib)
+        assertEquals(true, nonNullUpdated.triggerAtMs > nonNullMaghrib.triggerAtMs + 12 * 3600_000L)
+    }
 }

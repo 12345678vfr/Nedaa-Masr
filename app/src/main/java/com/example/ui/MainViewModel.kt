@@ -220,6 +220,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setTimeMode(mode: TimeMode) {
         preferences.timeMode = mode
         _uiState.update { it.copy(timeMode = mode) }
+        com.example.service.PrayerAlarmDedup.clearAll(getApplication())
         refreshPrayerTimes()
         scheduler.scheduleAllPrayers()
     }
@@ -231,6 +232,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateAlarmConfig(prayer: PrayerType, enabled: Boolean, offsetMinutes: Int) {
         preferences.setAlarmConfig(prayer, enabled, offsetMinutes)
+        com.example.service.PrayerAlarmDedup.clearForPrayer(getApplication(), prayer)
         val updatedMap = _uiState.value.alarmConfigs.toMutableMap().apply {
             put(prayer, PrayerAlarmConfig(prayer, enabled, offsetMinutes))
         }

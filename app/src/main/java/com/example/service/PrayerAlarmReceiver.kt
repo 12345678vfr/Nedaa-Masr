@@ -9,49 +9,70 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.data.model.PrayerType
 import com.example.data.preferences.PrayerPreferences
 import com.example.util.AudioPlayerHelper
+import java.util.Calendar
 
 class PrayerAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val prayerId = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_ID) ?: "general"
-        val prayerName = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_NAME) ?: "الصلاة"
+        val prayerId = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_ID) ?: PrayerType.FAJR.id
+        val prayerType = PrayerType.fromId(prayerId)
+        val prayerName = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_NAME) ?: prayerType.arabicName
         val offsetMinutes = intent.getIntExtra(PrayerAlarmScheduler.EXTRA_OFFSET_MINUTES, 0)
-
-        // Strict Deduplication Guard: Ignore triggers for the same prayer within 5 minutes
-        val prefs = context.getSharedPreferences("luxor_alarm_dedup", Context.MODE_PRIVATE)
-        val dedupKey = "last_trigger_${prayerId}_$offsetMinutes"
-        val lastTriggerTime = prefs.getLong(dedupKey, 0L)
+        val scheduledTimeMillis = intent.getLongExtra(PrayerAlarmScheduler.EXTRA_SCHEDULED_TIME_MILLIS, 0L)
         val now = System.currentTimeMillis()
+        val cal = Calendar.getInstance()
+        val dayKey = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_DAY_KEY)
+            ?: "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.DAY_OF_YEAR)}"
 
-        if (now - lastTriggerTime < 5 * 60 * 1000L) {
+        // Skip playback if alarm is severely stale (> 45 min after scheduled time, e.g., device was powered off)
+        if (scheduledTimeMillis > 0L && (now - scheduledTimeMillis) > 45 * 60 * 1000L) {
+            Log.w("PrayerAlarmReceiver", "Stale alarm ignored for $prayerId (scheduled=$scheduledTimeMillis, now=$now)")
+            PrayerAlarmScheduler(context).scheduleAllPrayers(excludeTodayForPrayer = prayerType)
+            com.example.widget.PrayerAppWidgetProvider.updateAllWidgets(context)
+            return
+        }
+
+        // Strict Deduplication Guard: Prevent duplicate triggers for the same prayer/day/schedule
+        if (!PrayerAlarmDedup.shouldProcessTrigger(context, prayerId, dayKey, offsetMinutes, scheduledTimeMillis, now)) {
             Log.w("PrayerAlarmReceiver", "Duplicate alarm suppressed for $prayerId ($offsetMinutes min)")
             return
         }
-        prefs.edit().putLong(dedupKey, now).apply()
+        PrayerAlarmDedup.markTriggered(context, prayerId, dayKey, offsetMinutes, scheduledTimeMillis, now)
 
-        showPrayerNotification(context, prayerName, offsetMinutes)
+        // Start foreground service so Android/OEM battery managers do not suspend playback mid-Adhan
+        val serviceIntent = Intent(context, AdhanPlaybackService::class.java).apply {
+            putExtra(PrayerAlarmScheduler.EXTRA_PRAYER_NAME, prayerName)
+            putExtra(PrayerAlarmScheduler.EXTRA_OFFSET_MINUTES, offsetMinutes)
+        }
 
-        // Play the chosen prayer alarm audio (takbeer by default)
-        val preferences = PrayerPreferences(context)
-        AudioPlayerHelper.playSound(context, preferences.soundConfig)
+        try {
+            ContextCompat.startForegroundService(context, serviceIntent)
+        } catch (e: Exception) {
+            Log.w("PrayerAlarmReceiver", "Foreground service fallback: ${e.message}")
+            showFallbackNotification(context, prayerName, offsetMinutes)
+            val preferences = PrayerPreferences(context)
+            AudioPlayerHelper.playSound(context, preferences.soundConfig)
+        }
 
-        // Reschedule alarms for subsequent days
-        PrayerAlarmScheduler(context).scheduleAllPrayers()
+        // Reschedule alarms for tomorrow for this prayer and remaining prayers today
+        PrayerAlarmScheduler(context).scheduleAllPrayers(excludeTodayForPrayer = prayerType)
 
         // Update home screen widgets immediately
         com.example.widget.PrayerAppWidgetProvider.updateAllWidgets(context)
     }
 
-    private fun showPrayerNotification(context: Context, prayerName: String, offsetMinutes: Int) {
+    private fun showFallbackNotification(context: Context, prayerName: String, offsetMinutes: Int) {
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
 
-        val channelId = "prayer_times_luxor_channel"
+        val channelId = AdhanPlaybackService.CHANNEL_ID
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
@@ -62,6 +83,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 description = "إشعارات مواعيد الصلوات والتنبيهات المسبقة لمحافظة الأقصر"
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 500, 250, 500)
+                setSound(null, null)
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -99,7 +121,6 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .setVibrate(longArrayOf(0, 500, 250, 500))
             .build()
 
-        val notificationId = (System.currentTimeMillis() % 100000).toInt()
-        notificationManager.notify(notificationId, notification)
+        notificationManager.notify(AdhanPlaybackService.NOTIFICATION_ID, notification)
     }
 }

@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.example.service.PrayerAlarmScheduler(this).scheduleAllPrayers()
         com.example.widget.PrayerAppWidgetProvider.updateAllWidgets(this)
     }
 }
