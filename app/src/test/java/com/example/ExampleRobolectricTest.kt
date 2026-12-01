@@ -65,7 +65,7 @@ class ExampleRobolectricTest {
                     toMinutes(day.sunrise),
                     toMinutes(day.dhuhr),
                     toMinutes(day.asr),
-                    toMinutes(day.sunset),
+                    toMinutes(day.sunset!!),
                     toMinutes(day.maghrib),
                     toMinutes(day.isha)
                 )
@@ -116,6 +116,56 @@ class ExampleRobolectricTest {
         assertEquals("03:43", winterMay.first { it.type == PrayerType.FAJR }.adjustedTime)
         val summerDec = repository.getAdjustedDayPrayers(12, 1, TimeMode.SUMMER)
         assertEquals("05:59", summerDec.first { it.type == PrayerType.FAJR }.adjustedTime)
+    }
+
+    @Test
+    fun `every city has a full year of ordered prayer times`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repository = PrayerRepository(context)
+        val cities = repository.getCities()
+
+        assertEquals(78, cities.size)
+        assertEquals(78, cities.map { it.id }.toSet().size)
+
+        for (city in cities) {
+            for (month in 1..12) {
+                val days = repository.getMonthSchedule(month, city.id).days
+                val shortestMonth = java.time.Month.of(month).length(false)
+                assertEquals("${city.id} month $month", true, days.size >= shortestMonth)
+                for (day in days) {
+                    val times = listOf(day.fajr, day.sunrise, day.dhuhr, day.asr, day.maghrib, day.isha)
+                    assertEquals("${city.id} $month/${day.day}", times.sorted(), times)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `selecting a city changes the times and hides the missing sunset`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = com.example.data.preferences.PrayerPreferences(context)
+        val repository = PrayerRepository(context)
+
+        preferences.selectedCityId = "cairo"
+        val cairo = repository.getAdjustedDayPrayers(1, 1, TimeMode.AUTO)
+        assertEquals("05:18", cairo.first { it.type == PrayerType.FAJR }.adjustedTime)
+        assertEquals("17:06", cairo.first { it.type == PrayerType.MAGHRIB }.adjustedTime)
+        assertEquals(false, cairo.any { it.type == PrayerType.SUNSET })
+
+        preferences.selectedCityId = "luxor"
+        val luxor = repository.getAdjustedDayPrayers(1, 1, TimeMode.AUTO)
+        assertEquals("05:13", luxor.first { it.type == PrayerType.FAJR }.adjustedTime)
+        assertEquals(true, luxor.any { it.type == PrayerType.SUNSET })
+    }
+
+    @Test
+    fun `city search ignores hamza differences and qibla follows the city`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repository = PrayerRepository(context)
+
+        assertEquals(true, repository.getCity("alexandria").matches("الاسكندريه"))
+        assertEquals(136, repository.getCity("cairo").qiblaDegrees)
+        assertEquals(111, repository.getCity("aswan").qiblaDegrees)
     }
 
     @Test

@@ -16,8 +16,10 @@ android {
     applicationId = "com.aistudio.luxorprayer.nxqvpt"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    // Each CI build gets a higher version, so a new APK installs over the previous one
+    val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+    versionCode = 100 + buildNumber
+    versionName = "1.1.$buildNumber"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

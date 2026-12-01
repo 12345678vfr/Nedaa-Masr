@@ -2,9 +2,12 @@ package com.example.data.repository
 
 import android.content.Context
 import com.example.data.model.AdjustedPrayerItem
+import com.example.data.model.City
 import com.example.data.model.PrayerType
 import com.example.data.model.RawDayPrayer
 import com.example.data.model.TimeMode
+import com.example.data.preferences.PrayerPreferences
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
@@ -17,7 +20,35 @@ data class MonthSchedule(
 
 class PrayerRepository(private val context: Context) {
 
-    private val cachedMonthSchedules = mutableMapOf<Int, MonthSchedule>()
+    private val preferences = PrayerPreferences(context)
+    private val cachedMonthSchedules = mutableMapOf<Pair<String, Int>, MonthSchedule>()
+    private val allCities: List<City> by lazy { loadCities() }
+
+    fun getCities(): List<City> = allCities
+
+    fun getCity(cityId: String): City = allCities.find { it.id == cityId } ?: City.DEFAULT
+
+    fun getSelectedCity(): City = getCity(preferences.selectedCityId)
+
+    private fun loadCities(): List<City> = try {
+        val array = JSONArray(readAsset("cities.json"))
+        List(array.length()) { i ->
+            val obj = array.getJSONObject(i)
+            City(
+                id = obj.getString("id"),
+                name = obj.getString("name"),
+                governorate = obj.getString("governorate"),
+                latitude = obj.getDouble("lat"),
+                longitude = obj.getDouble("lng")
+            )
+        }
+    } catch (e: Exception) {
+        e.printStackTrace()
+        listOf(City.DEFAULT)
+    }
+
+    private fun readAsset(fileName: String): String =
+        context.assets.open(fileName).bufferedReader().use { it.readText() }
 
     fun getSupportedMonths(): List<Pair<Int, String>> = listOf(
         1 to "يناير",
@@ -53,47 +84,69 @@ class PrayerRepository(private val context: Context) {
     private fun getDefaultBaseTimezone(monthNumber: Int): String =
         if (monthNumber in 5..10) "Summer" else "Winter"
 
-    fun getMonthSchedule(monthNumber: Int): MonthSchedule {
+    fun getMonthSchedule(
+        monthNumber: Int,
+        cityId: String = getSelectedCity().id
+    ): MonthSchedule {
         val targetMonth = monthNumber.coerceIn(1, 12)
-        cachedMonthSchedules[targetMonth]?.let { return it }
-
-        val assetFile = getAssetFileName(targetMonth)
+        val cacheKey = cityId to targetMonth
+        cachedMonthSchedules[cacheKey]?.let { return it }
 
         val days = mutableListOf<RawDayPrayer>()
         var monthName = getSupportedMonths().find { it.first == targetMonth }?.second ?: "ديسمبر"
         var baseTimezone = getDefaultBaseTimezone(targetMonth)
 
         try {
-            val jsonString = context.assets.open(assetFile)
-                .bufferedReader()
-                .use { it.readText() }
+            if (cityId == City.DEFAULT_ID) {
+                // Luxor keeps its own monthly files, which also include the sunset time
+                val root = JSONObject(readAsset(getAssetFileName(targetMonth)))
+                monthName = root.optString("month_name", monthName)
+                baseTimezone = root.optString("base_timezone", baseTimezone)
+                val daysArray = root.getJSONArray("days")
 
-            val root = JSONObject(jsonString)
-            monthName = root.optString("month_name", monthName)
-            baseTimezone = root.optString("base_timezone", baseTimezone)
-            val daysArray = root.getJSONArray("days")
-
-            for (i in 0 until daysArray.length()) {
-                val obj = daysArray.getJSONObject(i)
-                days.add(
-                    RawDayPrayer(
-                        day = obj.getInt("day"),
-                        fajr = obj.getString("fajr"),
-                        sunrise = obj.getString("sunrise"),
-                        dhuhr = obj.getString("dhuhr"),
-                        asr = obj.getString("asr"),
-                        sunset = obj.getString("sunset"),
-                        maghrib = obj.getString("maghrib"),
-                        isha = obj.getString("isha")
+                for (i in 0 until daysArray.length()) {
+                    val obj = daysArray.getJSONObject(i)
+                    days.add(
+                        RawDayPrayer(
+                            day = obj.getInt("day"),
+                            fajr = obj.getString("fajr"),
+                            sunrise = obj.getString("sunrise"),
+                            dhuhr = obj.getString("dhuhr"),
+                            asr = obj.getString("asr"),
+                            sunset = obj.getString("sunset"),
+                            maghrib = obj.getString("maghrib"),
+                            isha = obj.getString("isha")
+                        )
                     )
-                )
+                }
+            } else {
+                // One file per city: months[month][day] = [fajr, sunrise, dhuhr, asr, maghrib, isha]
+                val daysArray = JSONObject(readAsset("cities/$cityId.json"))
+                    .getJSONArray("months")
+                    .getJSONArray(targetMonth - 1)
+
+                for (i in 0 until daysArray.length()) {
+                    val times = daysArray.getJSONArray(i)
+                    days.add(
+                        RawDayPrayer(
+                            day = i + 1,
+                            fajr = times.getString(0),
+                            sunrise = times.getString(1),
+                            dhuhr = times.getString(2),
+                            asr = times.getString(3),
+                            sunset = null,
+                            maghrib = times.getString(4),
+                            isha = times.getString(5)
+                        )
+                    )
+                }
             }
         } catch (e: Exception) {
             e.printStackTrace()
         }
 
         val schedule = MonthSchedule(targetMonth, monthName, baseTimezone, days)
-        cachedMonthSchedules[targetMonth] = schedule
+        cachedMonthSchedules[cacheKey] = schedule
         return schedule
     }
 
@@ -162,8 +215,8 @@ class PrayerRepository(private val context: Context) {
     ): List<AdjustedPrayerItem> {
         val schedule = getMonthSchedule(monthNumber)
         val raw = getDayPrayer(monthNumber, dayNumber)
-        return PrayerType.entries.map { type ->
-            val rawTime = raw.getTimeFor(type)
+        return PrayerType.entries.mapNotNull { type ->
+            val rawTime = raw.getTimeFor(type) ?: return@mapNotNull null
             val adjusted = computeAdjustedTime(rawTime, timeMode, schedule.baseTimezone)
             AdjustedPrayerItem(
                 type = type,

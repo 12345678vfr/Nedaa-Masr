@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AccessTimeFilled
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -72,6 +73,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.ui.MainUiState
+import com.example.ui.components.CityPickerDialog
 import com.example.ui.components.PrayerCard
 
 @Composable
@@ -79,6 +81,7 @@ fun HomeScreen(
     uiState: MainUiState,
     onSelectMonth: (Int) -> Unit,
     onSelectDay: (Int) -> Unit,
+    onSelectCity: (String) -> Unit,
     onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -86,6 +89,19 @@ fun HomeScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val dayListState = rememberLazyListState()
     val monthListState = rememberLazyListState()
+    var showCityPicker by remember { mutableStateOf(false) }
+
+    if (showCityPicker) {
+        CityPickerDialog(
+            cities = uiState.cities,
+            selectedCityId = uiState.selectedCity.id,
+            onSelect = {
+                showCityPicker = false
+                onSelectCity(it)
+            },
+            onDismiss = { showCityPicker = false }
+        )
+    }
 
     fun checkExactAlarm(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -137,7 +153,7 @@ fun HomeScreen(
                 // Background Illustration
                 Image(
                     painter = painterResource(id = R.drawable.luxor_prayer_hero_1790913562140),
-                    contentDescription = "الأقصر",
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -164,10 +180,10 @@ fun HomeScreen(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // Header Bar inside Hero: App Name "نداء" & Location
+                    // Header Bar inside Hero: app name on one side, city selector on the other
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
@@ -178,14 +194,44 @@ fun HomeScreen(
                                 imageVector = Icons.Default.Mosque,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                             Text(
-                                text = "نداء • محافظة الأقصر",
+                                text = "نداء",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .testTag("city_selector_btn")
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0x33FFFFFF))
+                                .clickable(onClickLabel = "تغيير المدينة") { showCityPicker = true }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LocationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = uiState.selectedCity.name,
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ArrowDropDown,
+                                contentDescription = "تغيير المدينة",
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }

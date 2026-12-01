@@ -54,7 +54,7 @@
             android:layout_marginRight="6dp"
             android:layout_marginLeft="6dp"
             android:gravity="right|center_vertical"
-            android:text="نداء • الأقصر"
+            android:text="نداء"
             android:textColor="#E5B869"
             android:textSize="11sp"
             android:textStyle="bold"

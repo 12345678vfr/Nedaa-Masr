@@ -246,6 +246,7 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
                 }
             }
 
+            views.setTextViewText(R.id.widget_app_title, "نداء • ${repository.getSelectedCity().name}")
             views.setTextViewText(R.id.widget_date_chip, dateChipText)
             views.setTextViewText(R.id.widget_prayer_label, prayerLabel)
             views.setTextViewText(R.id.widget_prayer_name, prayerName)

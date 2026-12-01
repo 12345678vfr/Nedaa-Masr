@@ -78,11 +78,11 @@ data class RawDayPrayer(
     val sunrise: String,
     val dhuhr: String,
     val asr: String,
-    val sunset: String,
+    val sunset: String?, // null for cities whose timetable has no sunset column
     val maghrib: String,
     val isha: String
 ) {
-    fun getTimeFor(prayer: PrayerType): String = when (prayer) {
+    fun getTimeFor(prayer: PrayerType): String? = when (prayer) {
         PrayerType.FAJR -> fajr
         PrayerType.SUNRISE -> sunrise
         PrayerType.DHUHR -> dhuhr

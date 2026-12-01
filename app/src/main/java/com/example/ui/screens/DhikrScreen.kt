@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.TouchApp
@@ -74,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.AzkarRepository
+import com.example.data.model.City
 import com.example.data.model.DhikrItem
 
 enum class AzkarTab(val title: String) {
@@ -83,7 +85,7 @@ enum class AzkarTab(val title: String) {
 }
 
 @Composable
-fun DhikrScreen(modifier: Modifier = Modifier) {
+fun DhikrScreen(city: City, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var selectedTab by remember { mutableStateOf(AzkarTab.MORNING) }
 
@@ -236,6 +238,7 @@ fun DhikrScreen(modifier: Modifier = Modifier) {
 
             AzkarTab.TASBEEH -> {
                 TasbeehAndQiblaView(
+                    city = city,
                     dhikrList = dhikrList,
                     selectedDhikr = selectedTasbeehDhikr,
                     count = tasbeehCount,
@@ -577,6 +580,7 @@ private fun DhikrCountdownCard(
 
 @Composable
 private fun TasbeehAndQiblaView(
+    city: City,
     dhikrList: List<String>,
     selectedDhikr: String,
     count: Int,
@@ -592,7 +596,7 @@ private fun TasbeehAndQiblaView(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Qibla Direction Card for Luxor
+        // Qibla Direction Card for the selected city
         item {
             Card(
                 modifier = Modifier
@@ -621,7 +625,7 @@ private fun TasbeehAndQiblaView(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "اتجاه القبلة في الأقصر",
+                                text = "اتجاه القبلة في ${city.name}",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -630,13 +634,13 @@ private fun TasbeehAndQiblaView(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "الزاوية: 134° جنوب شرق (SE)",
+                            text = "الزاوية: ${city.qiblaDegrees}° من الشمال (${city.qiblaDirectionName})",
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = FontWeight.Bold
                             )
                         )
                         Text(
-                            text = "اتجاه الكعبة المشرفة بمكة المكرمة من محافظة الأقصر",
+                            text = "السهم يشير إلى الكعبة المشرفة عندما يكون أعلى الشاشة نحو الشمال",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -651,12 +655,12 @@ private fun TasbeehAndQiblaView(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Explore,
+                            imageVector = Icons.Default.Navigation,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier
                                 .size(36.dp)
-                                .rotate(134f)
+                                .rotate(city.qiblaDegrees.toFloat())
                         )
                     }
                 }

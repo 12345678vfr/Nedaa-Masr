@@ -1,17 +1,11 @@
 package com.example.service
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.example.MainActivity
-import com.example.R
 import com.example.data.model.PrayerType
 import com.example.data.preferences.PrayerPreferences
 import com.example.util.AudioPlayerHelper
@@ -57,7 +51,10 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             Log.w("PrayerAlarmReceiver", "Foreground service fallback: ${e.message}")
             showFallbackNotification(context, prayerName, offsetMinutes)
             val preferences = PrayerPreferences(context)
-            AudioPlayerHelper.playSound(context, preferences.soundConfig)
+            AudioPlayerHelper.playSound(context, preferences.soundConfig) {
+                (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
+                    ?.cancel(AdhanPlaybackService.NOTIFICATION_ID)
+            }
         }
 
         // Reschedule alarms for tomorrow for this prayer and remaining prayers today
@@ -72,55 +69,9 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
 
-        val channelId = AdhanPlaybackService.CHANNEL_ID
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "تنبيهات مواقيت الصلاة بالأقصر",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "إشعارات مواعيد الصلوات والتنبيهات المسبقة لمحافظة الأقصر"
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 500, 250, 500)
-                setSound(null, null)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val launchIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            launchIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        notificationManager.notify(
+            AdhanPlaybackService.NOTIFICATION_ID,
+            AdhanNotification.build(context, prayerName, offsetMinutes)
         )
-
-        val title = if (offsetMinutes > 0) {
-            "تنبيه: اقترب موعد صلاة $prayerName"
-        } else {
-            "حان الآن موعد أذان $prayerName"
-        }
-
-        val text = if (offsetMinutes > 0) {
-            "متبقي $offsetMinutes دقائق على موعد صلاة $prayerName في محافظة الأقصر"
-        } else {
-            "الله أكبر.. موعد صلاة $prayerName حسب توقيت محافظة الأقصر"
-        }
-
-        val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.luxor_prayer_icon_1790913481063)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .setVibrate(longArrayOf(0, 500, 250, 500))
-            .build()
-
-        notificationManager.notify(AdhanPlaybackService.NOTIFICATION_ID, notification)
     }
 }

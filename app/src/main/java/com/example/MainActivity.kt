@@ -1,5 +1,8 @@
 package com.example
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -65,6 +68,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Without this permission Android 13+ hides the adhan notification and its stop button
+        if (savedInstanceState == null &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
+        }
 
         val repository = PrayerRepository(this)
 
@@ -231,6 +242,9 @@ fun LuxorPrayerApp(
                             onSelectDay = { day ->
                                 viewModel.selectDay(day)
                             },
+                            onSelectCity = { cityId ->
+                                viewModel.selectCity(cityId)
+                            },
                             onNavigateToSettings = {
                                 currentTab = ScreenTab.SETTINGS
                             }
@@ -254,6 +268,9 @@ fun LuxorPrayerApp(
                     ScreenTab.SETTINGS -> {
                         SettingsScreen(
                             uiState = uiState,
+                            onSelectCity = { cityId ->
+                                viewModel.selectCity(cityId)
+                            },
                             onThemePaletteChange = { palette ->
                                 viewModel.setAppPalette(palette)
                             },
@@ -279,7 +296,7 @@ fun LuxorPrayerApp(
                     }
 
                     ScreenTab.DHIKR -> {
-                        DhikrScreen()
+                        DhikrScreen(city = uiState.selectedCity)
                     }
                 }
             }

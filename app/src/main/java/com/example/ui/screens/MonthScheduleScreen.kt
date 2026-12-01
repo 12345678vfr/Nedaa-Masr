@@ -59,7 +59,8 @@ fun MonthScheduleScreen(
     val horizontalScrollState = rememberScrollState()
     val monthTabListState = rememberLazyListState()
 
-    val monthSchedule = repository.getMonthSchedule(uiState.selectedMonth)
+    val monthSchedule = repository.getMonthSchedule(uiState.selectedMonth, uiState.selectedCity.id)
+    val hasSunset = monthSchedule.days.any { it.sunset != null }
     val monthName = monthSchedule.monthName
     val totalDays = monthSchedule.days.size
     val supportedMonths = repository.getSupportedMonths()
@@ -141,7 +142,7 @@ fun MonthScheduleScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "مواقيت شهر $monthName - الأقصر",
+                        text = "مواقيت شهر $monthName - ${uiState.selectedCity.name}",
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -198,7 +199,7 @@ fun MonthScheduleScreen(
                     TableHeaderCell("الشروق", width = 64.dp)
                     TableHeaderCell("الظهر", width = 64.dp)
                     TableHeaderCell("العصر", width = 64.dp)
-                    TableHeaderCell("الغروب", width = 64.dp)
+                    if (hasSunset) TableHeaderCell("الغروب", width = 64.dp)
                     TableHeaderCell("المغرب", width = 64.dp)
                     TableHeaderCell("العشاء", width = 64.dp)
                 }
@@ -216,7 +217,9 @@ fun MonthScheduleScreen(
                         val sunrise = repository.computeAdjustedTime(day.sunrise, uiState.timeMode, monthSchedule.baseTimezone).time24
                         val dhuhr = repository.computeAdjustedTime(day.dhuhr, uiState.timeMode, monthSchedule.baseTimezone).time24
                         val asr = repository.computeAdjustedTime(day.asr, uiState.timeMode, monthSchedule.baseTimezone).time24
-                        val sunset = repository.computeAdjustedTime(day.sunset, uiState.timeMode, monthSchedule.baseTimezone).time24
+                        val sunset = day.sunset?.let {
+                            repository.computeAdjustedTime(it, uiState.timeMode, monthSchedule.baseTimezone).time24
+                        }
                         val maghrib = repository.computeAdjustedTime(day.maghrib, uiState.timeMode, monthSchedule.baseTimezone).time24
                         val isha = repository.computeAdjustedTime(day.isha, uiState.timeMode, monthSchedule.baseTimezone).time24
 
@@ -245,7 +248,9 @@ fun MonthScheduleScreen(
                             TableCell(text = sunrise, width = 64.dp, isSecondary = true)
                             TableCell(text = dhuhr, width = 64.dp)
                             TableCell(text = asr, width = 64.dp)
-                            TableCell(text = sunset, width = 64.dp, isSecondary = true)
+                            if (hasSunset) {
+                                TableCell(text = sunset ?: "--:--", width = 64.dp, isSecondary = true)
+                            }
                             TableCell(text = maghrib, width = 64.dp)
                             TableCell(text = isha, width = 64.dp)
                         }

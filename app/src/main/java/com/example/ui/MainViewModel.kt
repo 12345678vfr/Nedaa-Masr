@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.AdjustedPrayerItem
 import com.example.data.model.AppThemePalette
+import com.example.data.model.City
 import com.example.data.model.IqamaState
 import com.example.data.model.PrayerAlarmConfig
 import com.example.data.model.PrayerType
@@ -26,6 +27,8 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 data class MainUiState(
+    val selectedCity: City = City.DEFAULT,
+    val cities: List<City> = emptyList(),
     val selectedMonth: Int = 12,
     val selectedDay: Int = 1,
     val selectedMonthBaseTimezone: String = "Winter",
@@ -74,6 +77,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         _uiState.update {
             it.copy(
+                selectedCity = repository.getSelectedCity(),
+                cities = repository.getCities(),
                 selectedMonth = currentMonth,
                 selectedDay = currentDay,
                 selectedMonthBaseTimezone = schedule.baseTimezone,
@@ -220,6 +225,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         refreshPrayerTimes()
+    }
+
+    fun selectCity(cityId: String) {
+        val city = repository.getCity(cityId)
+        if (city.id == _uiState.value.selectedCity.id) return
+
+        preferences.selectedCityId = city.id
+        // Times differ between cities, so previously handled alarms no longer apply
+        com.example.service.PrayerAlarmDedup.clearAll(getApplication())
+        _uiState.update { it.copy(selectedCity = city) }
+        selectMonth(_uiState.value.selectedMonth) // reloads the days and refreshes widgets
+        scheduler.scheduleAllPrayers()
     }
 
     fun setTimeMode(mode: TimeMode) {

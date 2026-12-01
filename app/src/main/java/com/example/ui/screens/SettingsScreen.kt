@@ -82,10 +82,13 @@ import com.example.data.model.AppThemePalette
 import com.example.data.model.PrayerAlarmConfig
 import com.example.data.model.PrayerType
 import com.example.ui.MainUiState
+import com.example.ui.components.CityPickerDialog
+import com.example.ui.components.CitySettingCard
 
 @Composable
 fun SettingsScreen(
     uiState: MainUiState,
+    onSelectCity: (String) -> Unit,
     onThemePaletteChange: (AppThemePalette) -> Unit,
     onAlarmConfigChange: (PrayerType, Boolean, Int) -> Unit,
     onSetCustomSound: (String, String?) -> Unit,
@@ -166,6 +169,20 @@ fun SettingsScreen(
         }
     }
 
+    var showCityPicker by remember { mutableStateOf(false) }
+
+    if (showCityPicker) {
+        CityPickerDialog(
+            cities = uiState.cities,
+            selectedCityId = uiState.selectedCity.id,
+            onSelect = {
+                showCityPicker = false
+                onSelectCity(it)
+            },
+            onDismiss = { showCityPicker = false }
+        )
+    }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -173,6 +190,14 @@ fun SettingsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // City selection
+        item {
+            CitySettingCard(
+                city = uiState.selectedCity,
+                onClick = { showCityPicker = true }
+            )
+        }
+
         // Exact Alarm Permission Banner (Critical on Android 12+ to prevent ±3-5 minute drift)
         if (!canScheduleExactAlarms && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             item {
@@ -787,7 +812,7 @@ fun SettingsScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "نداء • الأقصر",
+                                        text = "نداء • ${uiState.selectedCity.name}",
                                         color = Color(0xFFE5B869),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
@@ -988,7 +1013,7 @@ fun SettingsScreen(
                         )
                     )
                     Text(
-                        text = "مواقيت الصلاة لمحافظة الأقصر - مصر",
+                        text = "مواقيت الصلاة لمدن مصر",
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -999,7 +1024,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(top = 4.dp)
                     ) {
                         Text(
-                            text = "الإصدار 1.0 (Version 1.0)",
+                            text = "الإصدار ${com.example.BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
