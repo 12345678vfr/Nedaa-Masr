@@ -20,6 +20,10 @@ data class MonthSchedule(
 
 class PrayerRepository(private val context: Context) {
 
+    companion object {
+        const val NO_TIME = "--:--"
+    }
+
     private val preferences = PrayerPreferences(context)
     private val cachedMonthSchedules = mutableMapOf<Pair<String, Int>, MonthSchedule>()
     private val allCities: List<City> by lazy { loadCities() }
@@ -172,6 +176,9 @@ class PrayerRepository(private val context: Context) {
      *   - Summer mode: offset = +60 min
      */
     fun computeAdjustedTime(rawTime: String, timeMode: TimeMode, baseTimezone: String = "Summer"): AdjustedTimeResult {
+        // Some timetables have days with no times at all; they are shown as blank
+        if (rawTime.isBlank()) return AdjustedTimeResult(0, 0, NO_TIME, NO_TIME)
+
         val parts = rawTime.trim().split(":")
         val rawHour = parts[0].toIntOrNull() ?: 0
         val rawMinute = parts[1].toIntOrNull() ?: 0
@@ -216,7 +223,7 @@ class PrayerRepository(private val context: Context) {
         val schedule = getMonthSchedule(monthNumber)
         val raw = getDayPrayer(monthNumber, dayNumber)
         return PrayerType.entries.mapNotNull { type ->
-            val rawTime = raw.getTimeFor(type) ?: return@mapNotNull null
+            val rawTime = raw.getTimeFor(type)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val adjusted = computeAdjustedTime(rawTime, timeMode, schedule.baseTimezone)
             AdjustedPrayerItem(
                 type = type,

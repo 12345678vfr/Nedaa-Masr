@@ -328,7 +328,7 @@ fun HomeScreen(
                             )
                         } else {
                             Text(
-                                text = "تمت جميع صلوات اليوم",
+                                text = "لا توجد مواقيت متاحة الآن",
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -584,6 +584,20 @@ fun HomeScreen(
                 ),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
             )
+        }
+
+        if (uiState.dayPrayers.isEmpty()) {
+            item {
+                Text(
+                    text = "لا توجد مواقيت لهذا اليوم في جدول ${uiState.selectedCity.name}",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 24.dp)
+                        .testTag("empty_day_message"),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         // Prayer Cards list

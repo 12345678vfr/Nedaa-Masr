@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import com.example.MainActivity
+import com.example.data.model.AdjustedPrayerItem
 import com.example.data.model.PrayerType
 import com.example.data.preferences.PrayerPreferences
 import com.example.data.repository.PrayerRepository
@@ -39,13 +40,6 @@ class PrayerAlarmScheduler(private val context: Context) {
         val todayDayKey = formatDayKey(now)
         val todayAdjusted = repository.getAdjustedDayPrayers(activeMonth, currentDay, timeMode)
 
-        val tomorrowCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
-        val tomorrowMonth = (tomorrowCal.get(Calendar.MONTH) + 1).coerceIn(1, 12)
-        val tomorrowMaxDays = repository.getAllDays(tomorrowMonth).size.coerceAtLeast(1)
-        val tomorrowDay = tomorrowCal.get(Calendar.DAY_OF_MONTH).coerceIn(1, tomorrowMaxDays)
-        val tomorrowDayKey = formatDayKey(tomorrowCal)
-        val tomorrowAdjusted = repository.getAdjustedDayPrayers(tomorrowMonth, tomorrowDay, timeMode)
-
         for (prayerType in PrayerType.obligatoryPrayers) {
             val config = preferences.getAlarmConfig(prayerType)
             if (!config.enabled) {
@@ -53,40 +47,46 @@ class PrayerAlarmScheduler(private val context: Context) {
                 continue
             }
 
-            val todayItem = todayAdjusted.find { it.type == prayerType } ?: continue
-            val alarmCal = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, todayItem.hour24)
-                set(Calendar.MINUTE, todayItem.minute)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-                add(Calendar.MINUTE, -config.offsetMinutes)
-            }
+            val todayItem = todayAdjusted.find { it.type == prayerType }
+            val alarmCal = todayItem?.let { alarmTime(0, it, config.offsetMinutes) }
 
             val alreadyHandledToday = (prayerType == excludeTodayForPrayer) ||
                 PrayerAlarmDedup.wasHandledForSchedule(context, prayerType, todayDayKey, config.offsetMinutes)
 
-            // If time already passed for today (or within 60s), or already fired today, schedule for tomorrow
-            val targetCal: Calendar
-            val targetDayKey: String
-            if (alreadyHandledToday || alarmCal.timeInMillis <= now.timeInMillis + 60_000L) {
-                val tomorrowItem = tomorrowAdjusted.find { it.type == prayerType } ?: todayItem
-                targetCal = Calendar.getInstance().apply {
-                    add(Calendar.DAY_OF_YEAR, 1)
-                    set(Calendar.HOUR_OF_DAY, tomorrowItem.hour24)
-                    set(Calendar.MINUTE, tomorrowItem.minute)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                    add(Calendar.MINUTE, -config.offsetMinutes)
-                }
-                targetDayKey = tomorrowDayKey
-            } else {
-                targetCal = alarmCal
-                targetDayKey = todayDayKey
+            // If time already passed for today (or within 60s), or already fired today, use the next
+            // day that has a time (days left empty in a timetable are skipped)
+            if (!alreadyHandledToday && alarmCal != null && alarmCal.timeInMillis > now.timeInMillis + 60_000L) {
+                scheduleAlarm(prayerType, alarmCal.timeInMillis, config.offsetMinutes, todayDayKey)
+                continue
             }
 
-            scheduleAlarm(prayerType, targetCal.timeInMillis, config.offsetMinutes, targetDayKey)
+            val next = (1..7).firstNotNullOfOrNull { daysAhead ->
+                val day = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, daysAhead) }
+                val month = day.get(Calendar.MONTH) + 1
+                val maxDays = repository.getAllDays(month).size.coerceAtLeast(1)
+                val dayOfMonth = day.get(Calendar.DAY_OF_MONTH).coerceIn(1, maxDays)
+                repository.getAdjustedDayPrayers(month, dayOfMonth, timeMode)
+                    .find { it.type == prayerType }
+                    ?.let { alarmTime(daysAhead, it, config.offsetMinutes) to formatDayKey(day) }
+            }
+
+            if (next != null) {
+                scheduleAlarm(prayerType, next.first.timeInMillis, config.offsetMinutes, next.second)
+            } else {
+                cancelAlarm(prayerType)
+            }
         }
     }
+
+    private fun alarmTime(daysAhead: Int, item: AdjustedPrayerItem, offsetMinutes: Int): Calendar =
+        Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, daysAhead)
+            set(Calendar.HOUR_OF_DAY, item.hour24)
+            set(Calendar.MINUTE, item.minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            add(Calendar.MINUTE, -offsetMinutes)
+        }
 
     private fun scheduleAlarm(
         prayerType: PrayerType,

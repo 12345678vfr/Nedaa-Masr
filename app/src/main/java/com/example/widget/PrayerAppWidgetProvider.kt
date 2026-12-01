@@ -186,7 +186,9 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
                     tomorrowDay,
                     preferences.timeMode
                 )
+                // No countdown on a day the timetable leaves empty
                 val tomorrowFajr = tomorrowAdjusted.find { it.type == PrayerType.FAJR }
+                    .takeIf { todayAdjusted.isNotEmpty() }
 
                 if (tomorrowFajr != null) {
                     prayerLabel = "صلاة الغد"
@@ -230,7 +232,7 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
                     val fajrMillis = System.currentTimeMillis() + remainingMillis
                     nextEventEpochMillis = minOf(midnightCal.timeInMillis, fajrMillis)
                 } else {
-                    prayerLabel = "الصلاة القادمة"
+                    prayerLabel = "لا توجد مواقيت متاحة"
                     prayerName = "الصلاة"
                     prayerTimeFormatted = "--:--"
                     countdownTitle = "باقي للأذان:"
