@@ -40,6 +40,8 @@ class AdhanPlaybackService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
+        com.example.telemetry.UsageReporter.report(applicationContext)
+
         val preferences = PrayerPreferences(applicationContext)
         AudioPlayerHelper.playSound(applicationContext, preferences.soundConfig) {
             stopForegroundCompat()

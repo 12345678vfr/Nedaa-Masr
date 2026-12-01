@@ -84,6 +84,7 @@ import com.example.data.model.PrayerType
 import com.example.ui.MainUiState
 import com.example.ui.components.CityPickerDialog
 import com.example.ui.components.CitySettingCard
+import com.example.ui.components.UsageSharingCard
 
 @Composable
 fun SettingsScreen(
@@ -850,7 +851,7 @@ fun SettingsScreen(
 
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        text = uiState.nextPrayer?.adjustedTime ?: "17:15",
+                                        text = uiState.nextPrayer?.adjustedTime ?: "--:--",
                                         color = Color.White,
                                         fontSize = 25.sp,
                                         fontWeight = FontWeight.Bold
@@ -880,7 +881,7 @@ fun SettingsScreen(
                                         val mins = (uiState.remainingSeconds % 3600) / 60
                                         if (hours > 0) "$hours س $mins د" else "$mins د"
                                     } else {
-                                        "2 س 29 د"
+                                        "--"
                                     }
                                     Text(
                                         text = remainingText,
@@ -923,7 +924,7 @@ fun SettingsScreen(
                                              val m = tot % 60
                                              String.format(java.util.Locale.US, "%02d:%02d (%d د)", h, m, next.type.iqamaMinutes)
                                         } else {
-                                            "17:20 (5 د)"
+                                            "--:--"
                                         }
                                     }
                                     Text(
@@ -979,6 +980,11 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+
+        // Privacy: usage data sharing
+        item {
+            UsageSharingCard()
         }
 
         // Section 6: App Version & About

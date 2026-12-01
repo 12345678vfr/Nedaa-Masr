@@ -134,6 +134,12 @@ class ExampleRobolectricTest {
                 assertEquals("${city.id} month $month", true, days.size >= shortestMonth)
                 for (day in days) {
                     val times = listOf(day.fajr, day.sunrise, day.dhuhr, day.asr, day.maghrib, day.isha)
+                    if (times.all { it.isEmpty() }) {
+                        // The only two days the source spreadsheet leaves empty
+                        assertEquals("fifteenth_of_may", city.id)
+                        assertEquals(true, (month to day.day) in listOf(3 to 20, 5 to 26))
+                        continue
+                    }
                     assertEquals("${city.id} $month/${day.day}", times.sorted(), times)
                 }
             }
@@ -166,6 +172,20 @@ class ExampleRobolectricTest {
         assertEquals(true, repository.getCity("alexandria").matches("الاسكندريه"))
         assertEquals(136, repository.getCity("cairo").qiblaDegrees)
         assertEquals(111, repository.getCity("aswan").qiblaDegrees)
+    }
+
+    @Test
+    fun `usage data is only shared after consent and matches the dashboard fields`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val reporter = com.example.telemetry.UsageReporter
+
+        assertEquals(null, reporter.consent(context))
+
+        val payload = reporter.buildPayload(context)
+        assertEquals(true, Regex("[a-f0-9]{64}").matches(payload.getString("device_id")))
+        assertEquals("luxor", payload.getString("city_id"))
+        assertNotNull(payload.getString("app_version"))
+        assertEquals(true, payload.toString().toByteArray().size < 4096)
     }
 
     @Test

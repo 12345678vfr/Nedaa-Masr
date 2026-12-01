@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.repository.PrayerRepository
+import com.example.telemetry.UsageReporter
+import com.example.ui.components.UsageConsentDialog
 import com.example.ui.MainViewModel
 import com.example.ui.screens.DhikrScreen
 import com.example.ui.screens.HomeScreen
@@ -88,6 +90,7 @@ class MainActivity : ComponentActivity() {
                         viewModel = viewModel,
                         repository = repository
                     )
+                    UsageConsentDialog()
                 }
             }
         }
@@ -97,6 +100,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         com.example.service.PrayerAlarmScheduler(this).scheduleAllPrayers()
         com.example.widget.PrayerAppWidgetProvider.updateAllWidgets(this)
+        UsageReporter.report(this)
     }
 }
 

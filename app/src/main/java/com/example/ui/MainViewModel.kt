@@ -143,6 +143,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (nextPair != null) {
             nextPrayerItem = nextPair.first
             remainingSecs = nextPair.second
+        } else if (todayAdjusted.isEmpty()) {
+            // The timetable has no times for today, so there is nothing to count down to
+            remainingSecs = 0L
+            nextPrayerItem = null
         } else {
             // After Isha: next prayer is tomorrow's Fajr (Calendar handles month/year rollover automatically)
             val tomorrowCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
@@ -237,6 +241,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(selectedCity = city) }
         selectMonth(_uiState.value.selectedMonth) // reloads the days and refreshes widgets
         scheduler.scheduleAllPrayers()
+        com.example.telemetry.UsageReporter.report(getApplication())
     }
 
     fun setTimeMode(mode: TimeMode) {
