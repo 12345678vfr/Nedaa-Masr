@@ -31,9 +31,7 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AccessTimeFilled
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mosque
-import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -73,7 +71,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
-import com.example.data.model.TimeMode
 import com.example.ui.MainUiState
 import com.example.ui.components.PrayerCard
 
@@ -88,6 +85,7 @@ fun HomeScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val dayListState = rememberLazyListState()
+    val monthListState = rememberLazyListState()
 
     fun checkExactAlarm(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -108,6 +106,12 @@ fun HomeScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Scroll to selected month on change
+    LaunchedEffect(uiState.selectedMonth) {
+        val targetIndex = (uiState.selectedMonth - 1).coerceAtLeast(0)
+        monthListState.animateScrollToItem(targetIndex)
     }
 
     // Scroll to selected day on change
@@ -160,10 +164,10 @@ fun HomeScreen(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // Header Bar inside Hero: App Name "نداء" & Location & Time Mode
+                    // Header Bar inside Hero: App Name "نداء" & Location
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
@@ -183,40 +187,6 @@ fun HomeScreen(
                                     color = Color.White
                                 )
                             )
-                        }
-
-                        // Time mode chip
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (uiState.timeMode == TimeMode.SUMMER)
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.9f)
-                            else
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                            modifier = Modifier
-                                .testTag("time_mode_badge")
-                                .clickable { onNavigateToSettings() }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (uiState.timeMode == TimeMode.SUMMER)
-                                        Icons.Default.WbSunny
-                                    else
-                                        Icons.Default.NightsStay,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = uiState.timeMode.displayName,
-                                    color = Color.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
                         }
                     }
 
@@ -406,73 +376,51 @@ fun HomeScreen(
             }
         }
 
-        // Month Selector Bar (أكتوبر / نوفمبر)
+        // Month Selector Bar (جميع الشهور 1..12)
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            val monthsList = uiState.supportedMonths.ifEmpty {
+                (1..12).map { it to com.example.util.PrayerDateUtils.getArabicMonthName(it) }
+            }
+            LazyRow(
+                state = monthListState,
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                // October Button
-                val isOct = uiState.selectedMonth == 10
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("month_btn_10")
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (isOct) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                items(monthsList) { (monthNum, monthName) ->
+                    val isSelected = uiState.selectedMonth == monthNum
+                    Box(
+                        modifier = Modifier
+                            .testTag("month_btn_$monthNum")
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                            )
+                            .border(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .clickable { onSelectMonth(monthNum) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "$monthName ($monthNum)",
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            softWrap = false
                         )
-                        .border(
-                            width = if (isOct) 2.dp else 1.dp,
-                            color = if (isOct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .clickable { onSelectMonth(10) }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "شهر أكتوبر (10)",
-                        fontWeight = if (isOct) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isOct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        fontSize = 14.sp
-                    )
-                }
-
-                // November Button
-                val isNov = uiState.selectedMonth == 11
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("month_btn_11")
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (isNov) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                        )
-                        .border(
-                            width = if (isNov) 2.dp else 1.dp,
-                            color = if (isNov) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .clickable { onSelectMonth(11) }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "شهر نوفمبر (11)",
-                        fontWeight = if (isNov) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isNov) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        fontSize = 14.sp
-                    )
+                    }
                 }
             }
         }
 
-        // Days of Month Selector (1..30 or 1..31)
+        // Days of Month Selector
         item {
-            val monthLabel = if (uiState.selectedMonth == 11) "نوفمبر" else "أكتوبر"
+            val monthLabel = com.example.util.PrayerDateUtils.getArabicMonthName(uiState.selectedMonth)
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
@@ -497,7 +445,7 @@ fun HomeScreen(
                                 .testTag("today_quick_btn")
                                 .clickable {
                                     val now = java.util.Calendar.getInstance()
-                                    val curMonth = (now.get(java.util.Calendar.MONTH) + 1).let { if (it == 11) 11 else 10 }
+                                    val curMonth = (now.get(java.util.Calendar.MONTH) + 1).coerceIn(1, 12)
                                     val curDay = now.get(java.util.Calendar.DAY_OF_MONTH)
                                     onSelectMonth(curMonth)
                                     onSelectDay(curDay)

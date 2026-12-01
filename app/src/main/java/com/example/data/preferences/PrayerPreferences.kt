@@ -14,16 +14,9 @@ class PrayerPreferences(context: Context) {
         context.getSharedPreferences("luxor_prayer_prefs", Context.MODE_PRIVATE)
 
     var timeMode: TimeMode
-        get() {
-            val name = prefs.getString(KEY_TIME_MODE, TimeMode.WINTER.name)
-            return try {
-                TimeMode.valueOf(name ?: TimeMode.WINTER.name)
-            } catch (e: Exception) {
-                TimeMode.WINTER
-            }
-        }
+        get() = TimeMode.AUTO
         set(value) {
-            prefs.edit().putString(KEY_TIME_MODE, value.name).apply()
+            prefs.edit().putString(KEY_TIME_MODE, TimeMode.AUTO.name).apply()
         }
 
     var appTheme: AppThemePalette

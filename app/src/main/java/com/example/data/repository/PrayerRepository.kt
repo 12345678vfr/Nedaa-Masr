@@ -20,23 +20,48 @@ class PrayerRepository(private val context: Context) {
     private val cachedMonthSchedules = mutableMapOf<Int, MonthSchedule>()
 
     fun getSupportedMonths(): List<Pair<Int, String>> = listOf(
+        1 to "يناير",
+        2 to "فبراير",
+        3 to "مارس",
+        4 to "أبريل",
+        5 to "مايو",
+        6 to "يونيو",
+        7 to "يوليو",
+        8 to "أغسطس",
+        9 to "سبتمبر",
         10 to "أكتوبر",
-        11 to "نوفمبر"
+        11 to "نوفمبر",
+        12 to "ديسمبر"
     )
 
+    private fun getAssetFileName(monthNumber: Int): String = when (monthNumber) {
+        1 -> "prayer_times_luxor_january.json"
+        2 -> "prayer_times_luxor_february.json"
+        3 -> "prayer_times_luxor_march.json"
+        4 -> "prayer_times_luxor_april.json"
+        5 -> "prayer_times_luxor_may.json"
+        6 -> "prayer_times_luxor_june.json"
+        7 -> "prayer_times_luxor_july.json"
+        8 -> "prayer_times_luxor_august.json"
+        9 -> "prayer_times_luxor_september.json"
+        10 -> "prayer_times_luxor_october.json"
+        11 -> "prayer_times_luxor_november.json"
+        12 -> "prayer_times_luxor_december.json"
+        else -> "prayer_times_luxor_december.json"
+    }
+
+    private fun getDefaultBaseTimezone(monthNumber: Int): String =
+        if (monthNumber in 5..10) "Summer" else "Winter"
+
     fun getMonthSchedule(monthNumber: Int): MonthSchedule {
-        val targetMonth = if (monthNumber == 11) 11 else 10
+        val targetMonth = monthNumber.coerceIn(1, 12)
         cachedMonthSchedules[targetMonth]?.let { return it }
 
-        val assetFile = if (targetMonth == 11) {
-            "prayer_times_luxor_november.json"
-        } else {
-            "prayer_times_luxor_october.json"
-        }
+        val assetFile = getAssetFileName(targetMonth)
 
         val days = mutableListOf<RawDayPrayer>()
-        var monthName = if (targetMonth == 11) "نوفمبر" else "أكتوبر"
-        var baseTimezone = if (targetMonth == 11) "Winter" else "Summer"
+        var monthName = getSupportedMonths().find { it.first == targetMonth }?.second ?: "ديسمبر"
+        var baseTimezone = getDefaultBaseTimezone(targetMonth)
 
         try {
             val jsonString = context.assets.open(assetFile)
@@ -79,16 +104,17 @@ class PrayerRepository(private val context: Context) {
     fun getDayPrayer(monthNumber: Int, dayNumber: Int): RawDayPrayer {
         val days = getAllDays(monthNumber)
         return days.find { it.day == dayNumber }
-            ?: days.firstOrNull()
-            ?: RawDayPrayer(1, "04:41", "06:03", "11:46", "14:52", "17:06", "17:15", "18:30")
+            ?: days.lastOrNull()
+            ?: RawDayPrayer(1, "04:59", "06:23", "11:54", "14:46", "16:56", "17:05", "18:22")
     }
 
     /**
      * Applies the timezone mode offset without modifying the original raw storage.
-     * If base data is Summer:
+     * - AUTO mode: offset = 0 (each month uses its official Summer/Winter timetable)
+     * - If base data is Summer:
      *   - Summer mode: offset = 0
      *   - Winter mode: offset = -60 min
-     * If base data is Winter:
+     * - If base data is Winter:
      *   - Winter mode: offset = 0
      *   - Summer mode: offset = +60 min
      */
@@ -97,10 +123,10 @@ class PrayerRepository(private val context: Context) {
         val rawHour = parts[0].toIntOrNull() ?: 0
         val rawMinute = parts[1].toIntOrNull() ?: 0
 
-        val effectiveOffset = if (baseTimezone.equals("Winter", ignoreCase = true)) {
-            if (timeMode == TimeMode.SUMMER) 60 else 0
-        } else {
-            if (timeMode == TimeMode.WINTER) -60 else 0
+        val effectiveOffset = when (timeMode) {
+            TimeMode.AUTO -> 0
+            TimeMode.WINTER -> if (baseTimezone.equals("Summer", ignoreCase = true)) -60 else 0
+            TimeMode.SUMMER -> if (baseTimezone.equals("Winter", ignoreCase = true)) 60 else 0
         }
 
         var totalMinutes = rawHour * 60 + rawMinute + effectiveOffset

@@ -27,27 +27,95 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `load october and november prayer times for luxor`() {
+    fun `load all twelve months prayer times for luxor with valid data and seasons`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repository = PrayerRepository(context)
 
-        // October check
-        val octDays = repository.getAllDays(10)
-        assertEquals(31, octDays.size)
-        val octDay1 = repository.getDayPrayer(10, 1)
-        assertEquals("05:24", octDay1.fajr)
+        val expectedMeta = listOf(
+            Triple(1, "Winter", 31),
+            Triple(2, "Winter", 29),
+            Triple(3, "Winter", 31),
+            Triple(4, "Winter", 30),
+            Triple(5, "Summer", 31),
+            Triple(6, "Summer", 30),
+            Triple(7, "Summer", 31),
+            Triple(8, "Summer", 31),
+            Triple(9, "Summer", 30),
+            Triple(10, "Summer", 31),
+            Triple(11, "Winter", 30),
+            Triple(12, "Winter", 31)
+        )
 
-        // November check (30 days from user image)
-        val novDays = repository.getAllDays(11)
-        assertEquals(30, novDays.size)
-        val novDay1 = repository.getDayPrayer(11, 1)
-        assertEquals("04:41", novDay1.fajr)
-        assertEquals("06:03", novDay1.sunrise)
-        assertEquals("11:46", novDay1.dhuhr)
-        assertEquals("14:52", novDay1.asr)
-        assertEquals("17:06", novDay1.sunset)
-        assertEquals("17:15", novDay1.maghrib)
-        assertEquals("18:30", novDay1.isha)
+        assertEquals(12, repository.getSupportedMonths().size)
+
+        fun toMinutes(hhmm: String): Int {
+            val parts = hhmm.split(":")
+            return parts[0].toInt() * 60 + parts[1].toInt()
+        }
+
+        for ((monthNum, expectedTz, expectedDays) in expectedMeta) {
+            val schedule = repository.getMonthSchedule(monthNum)
+            assertEquals("Month $monthNum timezone", expectedTz, schedule.baseTimezone)
+            assertEquals("Month $monthNum day count", expectedDays, schedule.days.size)
+
+            for ((index, day) in schedule.days.withIndex()) {
+                assertEquals(index + 1, day.day)
+                val times = listOf(
+                    toMinutes(day.fajr),
+                    toMinutes(day.sunrise),
+                    toMinutes(day.dhuhr),
+                    toMinutes(day.asr),
+                    toMinutes(day.sunset),
+                    toMinutes(day.maghrib),
+                    toMinutes(day.isha)
+                )
+                for (i in 0 until times.size - 1) {
+                    assertEquals(
+                        "Month $monthNum day ${day.day} time order failed at index $i",
+                        true,
+                        times[i] < times[i + 1]
+                    )
+                }
+            }
+        }
+
+        // Spot check January 1 (Winter)
+        val jan1 = repository.getDayPrayer(1, 1)
+        assertEquals("05:13", jan1.fajr)
+        assertEquals("17:15", jan1.maghrib)
+
+        // Spot check May 1 (Summer)
+        val may1 = repository.getDayPrayer(5, 1)
+        assertEquals("04:43", may1.fajr)
+        assertEquals("19:25", may1.maghrib)
+        assertEquals("20:43", may1.isha)
+
+        // Spot check November 1 (Winter)
+        val nov1 = repository.getDayPrayer(11, 1)
+        assertEquals("04:41", nov1.fajr)
+        assertEquals("06:03", nov1.sunrise)
+        assertEquals("11:46", nov1.dhuhr)
+        assertEquals("14:52", nov1.asr)
+        assertEquals("17:06", nov1.sunset)
+        assertEquals("17:15", nov1.maghrib)
+        assertEquals("18:30", nov1.isha)
+
+        // Spot check December 1 & 31 (Winter)
+        val dec1 = repository.getDayPrayer(12, 1)
+        assertEquals("04:59", dec1.fajr)
+        assertEquals("17:05", dec1.maghrib)
+        assertEquals("18:22", dec1.isha)
+        val dec31 = repository.getDayPrayer(12, 31)
+        assertEquals("05:13", dec31.fajr)
+        assertEquals("17:15", dec31.maghrib)
+
+        // Verify AUTO mode preserves official month times while manual overrides shift by ±60 min
+        val autoMay = repository.getAdjustedDayPrayers(5, 1, TimeMode.AUTO)
+        assertEquals("04:43", autoMay.first { it.type == PrayerType.FAJR }.adjustedTime)
+        val winterMay = repository.getAdjustedDayPrayers(5, 1, TimeMode.WINTER)
+        assertEquals("03:43", winterMay.first { it.type == PrayerType.FAJR }.adjustedTime)
+        val summerDec = repository.getAdjustedDayPrayers(12, 1, TimeMode.SUMMER)
+        assertEquals("05:59", summerDec.first { it.type == PrayerType.FAJR }.adjustedTime)
     }
 
     @Test
@@ -104,7 +172,7 @@ class ExampleRobolectricTest {
     fun `exact alarm clock schedules prayer at exact zero second and does not reschedule same day after firing`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = com.example.data.preferences.PrayerPreferences(context)
-        prefs.timeMode = TimeMode.WINTER
+        prefs.timeMode = TimeMode.AUTO
         prefs.setAlarmConfig(PrayerType.MAGHRIB, true, 0)
 
         com.example.service.PrayerAlarmDedup.clearAll(context)

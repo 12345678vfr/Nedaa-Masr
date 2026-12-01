@@ -51,6 +51,7 @@ enum class PrayerType(
 }
 
 enum class TimeMode(val displayName: String, val offsetMinutes: Int) {
+    AUTO("تلقائي حسب الشهر", 0),
     SUMMER("التوقيت الصيفي", 0),
     WINTER("التوقيت الشتوي", -60)
 }

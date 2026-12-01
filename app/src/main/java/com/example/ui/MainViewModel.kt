@@ -26,9 +26,11 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 data class MainUiState(
-    val selectedMonth: Int = 10,
+    val selectedMonth: Int = 12,
     val selectedDay: Int = 1,
-    val timeMode: TimeMode = TimeMode.WINTER,
+    val selectedMonthBaseTimezone: String = "Winter",
+    val supportedMonths: List<Pair<Int, String>> = emptyList(),
+    val timeMode: TimeMode = TimeMode.AUTO,
     val appPalette: AppThemePalette = AppThemePalette.EMERALD,
     val dayPrayers: List<AdjustedPrayerItem> = emptyList(),
     val nextPrayer: AdjustedPrayerItem? = null,
@@ -56,13 +58,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         val now = Calendar.getInstance()
-        val currentMonth = (now.get(Calendar.MONTH) + 1).let { if (it == 11) 11 else 10 }
-        val maxDays = if (currentMonth == 11) 30 else 31
+        val currentMonth = (now.get(Calendar.MONTH) + 1).coerceIn(1, 12)
+        val schedule = repository.getMonthSchedule(currentMonth)
+        val allDays = schedule.days
+        val maxDays = allDays.size.coerceAtLeast(1)
         val currentDay = now.get(Calendar.DAY_OF_MONTH).coerceIn(1, maxDays)
 
         val initialTimeMode = preferences.timeMode
         val initialPalette = preferences.appTheme
-        val allDays = repository.getAllDays(currentMonth)
 
         val initialAlarmConfigs = PrayerType.obligatoryPrayers.associateWith {
             preferences.getAlarmConfig(it)
@@ -73,6 +76,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 selectedMonth = currentMonth,
                 selectedDay = currentDay,
+                selectedMonthBaseTimezone = schedule.baseTimezone,
+                supportedMonths = repository.getSupportedMonths(),
                 timeMode = initialTimeMode,
                 appPalette = initialPalette,
                 allMonthDays = allDays,
@@ -104,9 +109,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val currentMinute = now.get(Calendar.MINUTE)
         val currentSecond = now.get(Calendar.SECOND)
 
-        val currentCalMonth = (now.get(Calendar.MONTH) + 1).let { if (it == 11) 11 else 10 }
-        val maxDays = if (currentCalMonth == 11) 30 else 31
-        val currentCalDay = now.get(Calendar.DAY_OF_MONTH).coerceIn(1, maxDays)
+        val currentCalMonth = (now.get(Calendar.MONTH) + 1).coerceIn(1, 12)
+        val todayMaxDays = repository.getAllDays(currentCalMonth).size.coerceAtLeast(1)
+        val currentCalDay = now.get(Calendar.DAY_OF_MONTH).coerceIn(1, todayMaxDays)
 
         val state = _uiState.value
         val todayAdjusted = repository.getAdjustedDayPrayers(currentCalMonth, currentCalDay, state.timeMode)
@@ -134,13 +139,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             nextPrayerItem = nextPair.first
             remainingSecs = nextPair.second
         } else {
-            // After Isha: next prayer is tomorrow's Fajr
-            val (tomorrowMonth, tomorrowDay) = if (currentCalDay >= maxDays) {
-                val nextMonth = if (currentCalMonth == 10) 11 else 10
-                Pair(nextMonth, 1)
-            } else {
-                Pair(currentCalMonth, currentCalDay + 1)
-            }
+            // After Isha: next prayer is tomorrow's Fajr (Calendar handles month/year rollover automatically)
+            val tomorrowCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
+            val tomorrowMonth = (tomorrowCal.get(Calendar.MONTH) + 1).coerceIn(1, 12)
+            val tomorrowMaxDays = repository.getAllDays(tomorrowMonth).size.coerceAtLeast(1)
+            val tomorrowDay = tomorrowCal.get(Calendar.DAY_OF_MONTH).coerceIn(1, tomorrowMaxDays)
 
             val tomorrowAdjusted = repository.getAdjustedDayPrayers(tomorrowMonth, tomorrowDay, state.timeMode)
             val tomorrowFajr = tomorrowAdjusted.find { it.type == PrayerType.FAJR }
@@ -181,10 +184,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectMonth(month: Int) {
-        val targetMonth = if (month == 11) 11 else 10
-        val maxDays = if (targetMonth == 11) 30 else 31
+        val targetMonth = month.coerceIn(1, 12)
+        val schedule = repository.getMonthSchedule(targetMonth)
+        val allDays = schedule.days
+        val maxDays = allDays.size.coerceAtLeast(1)
         val newDay = _uiState.value.selectedDay.coerceIn(1, maxDays)
-        val allDays = repository.getAllDays(targetMonth)
 
         val now = Calendar.getInstance()
         val currentCalMonth = now.get(Calendar.MONTH) + 1
@@ -194,6 +198,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 selectedMonth = targetMonth,
                 selectedDay = newDay,
+                selectedMonthBaseTimezone = schedule.baseTimezone,
                 allMonthDays = allDays,
                 isTodayView = (targetMonth == currentCalMonth && newDay == currentCalDay)
             )
@@ -202,7 +207,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectDay(day: Int) {
-        val maxDays = if (_uiState.value.selectedMonth == 11) 30 else 31
+        val maxDays = _uiState.value.allMonthDays.size.coerceAtLeast(1)
         val bounded = day.coerceIn(1, maxDays)
         val now = Calendar.getInstance()
         val currentCalMonth = now.get(Calendar.MONTH) + 1

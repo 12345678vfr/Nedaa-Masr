@@ -33,16 +33,15 @@ class PrayerAlarmScheduler(private val context: Context) {
 
         val timeMode = preferences.timeMode
         val now = Calendar.getInstance()
-        val currentMonth = now.get(Calendar.MONTH) + 1
-        val activeMonth = if (currentMonth == 11) 11 else 10
-        val activeMaxDays = if (activeMonth == 11) 30 else 31
+        val activeMonth = (now.get(Calendar.MONTH) + 1).coerceIn(1, 12)
+        val activeMaxDays = repository.getAllDays(activeMonth).size.coerceAtLeast(1)
         val currentDay = now.get(Calendar.DAY_OF_MONTH).coerceIn(1, activeMaxDays)
         val todayDayKey = formatDayKey(now)
         val todayAdjusted = repository.getAdjustedDayPrayers(activeMonth, currentDay, timeMode)
 
         val tomorrowCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
-        val tomorrowMonth = if (tomorrowCal.get(Calendar.MONTH) + 1 == 11) 11 else 10
-        val tomorrowMaxDays = if (tomorrowMonth == 11) 30 else 31
+        val tomorrowMonth = (tomorrowCal.get(Calendar.MONTH) + 1).coerceIn(1, 12)
+        val tomorrowMaxDays = repository.getAllDays(tomorrowMonth).size.coerceAtLeast(1)
         val tomorrowDay = tomorrowCal.get(Calendar.DAY_OF_MONTH).coerceIn(1, tomorrowMaxDays)
         val tomorrowDayKey = formatDayKey(tomorrowCal)
         val tomorrowAdjusted = repository.getAdjustedDayPrayers(tomorrowMonth, tomorrowDay, timeMode)

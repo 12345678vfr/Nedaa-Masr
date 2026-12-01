@@ -17,11 +17,6 @@
     <string name="prayer_alarm_content">اقترب موعد صلاة %1$s (بعد %2$d دقيقة)</string>
     <string name="prayer_exact_content">حان الآن موعد صلاة %s</string>
 
-    <string name="daylight_saving_title">نظام التوقيت</string>
-    <string name="summer_time">التوقيت الصيفي</string>
-    <string name="winter_time">التوقيت الشتوي</string>
-    <string name="time_mode_note">يبدأ التطبيق افتراضيًا بالتوقيت الصيفي، وعند اختيار التوقيت الشتوي يتم ضبط المواعيد تلقائيًا.</string>
-
     <string name="tab_today">الرئيسية</string>
     <string name="tab_month">جدول الشهر</string>
     <string name="tab_settings">الإعدادات</string>

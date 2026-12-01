@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,10 +57,16 @@ fun MonthScheduleScreen(
     val currentCalMonth = currentCalendar.get(Calendar.MONTH) + 1
     val currentCalDay = currentCalendar.get(Calendar.DAY_OF_MONTH)
     val horizontalScrollState = rememberScrollState()
+    val monthTabListState = rememberLazyListState()
 
     val monthSchedule = repository.getMonthSchedule(uiState.selectedMonth)
     val monthName = monthSchedule.monthName
     val totalDays = monthSchedule.days.size
+    val supportedMonths = repository.getSupportedMonths()
+
+    LaunchedEffect(uiState.selectedMonth) {
+        monthTabListState.animateScrollToItem((uiState.selectedMonth - 1).coerceAtLeast(0))
+    }
 
     Column(
         modifier = modifier
@@ -67,61 +76,39 @@ fun MonthScheduleScreen(
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Month Selector Bar (أكتوبر / نوفمبر)
-        Row(
+        // Month Selector Bar (جميع الشهور 1..12)
+        LazyRow(
+            state = monthTabListState,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val isOct = uiState.selectedMonth == 10
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("tab_month_10")
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (isOct) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+            items(supportedMonths) { (monthNum, label) ->
+                val isSelected = uiState.selectedMonth == monthNum
+                Box(
+                    modifier = Modifier
+                        .testTag("tab_month_$monthNum")
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                        )
+                        .border(
+                            width = if (isSelected) 2.dp else 1.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clickable { onSelectMonth(monthNum) }
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "$label ($monthNum)",
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        softWrap = false
                     )
-                    .border(
-                        width = if (isOct) 2.dp else 1.dp,
-                        color = if (isOct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .clickable { onSelectMonth(10) }
-                    .padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "شهر أكتوبر (10)",
-                    fontWeight = if (isOct) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isOct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    fontSize = 13.sp
-                )
-            }
-
-            val isNov = uiState.selectedMonth == 11
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("tab_month_11")
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (isNov) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                    )
-                    .border(
-                        width = if (isNov) 2.dp else 1.dp,
-                        color = if (isNov) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .clickable { onSelectMonth(11) }
-                    .padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "شهر نوفمبر (11)",
-                    fontWeight = if (isNov) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isNov) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    fontSize = 13.sp
-                )
+                }
             }
         }
 
@@ -153,22 +140,13 @@ fun MonthScheduleScreen(
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
-                    Column {
-                        Text(
-                            text = "مواقيت شهر $monthName - الأقصر",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                    Text(
+                        text = "مواقيت شهر $monthName - الأقصر",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
                         )
-                        Text(
-                            text = uiState.timeMode.displayName,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                fontSize = 11.sp
-                            )
-                        )
-                    }
+                    )
                 }
 
                 Surface(

@@ -74,14 +74,14 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
             val preferences = PrayerPreferences(context)
 
             val now = Calendar.getInstance()
-            val currentCalMonth = (now.get(Calendar.MONTH) + 1).let { if (it == 11) 11 else 10 }
-            val maxDays = if (currentCalMonth == 11) 30 else 31
+            val currentCalMonth = (now.get(Calendar.MONTH) + 1).coerceIn(1, 12)
+            val maxDays = repository.getAllDays(currentCalMonth).size.coerceAtLeast(1)
             val currentCalDay = now.get(Calendar.DAY_OF_MONTH).coerceIn(1, maxDays)
             val currentHour = now.get(Calendar.HOUR_OF_DAY)
             val currentMinute = now.get(Calendar.MINUTE)
             val currentSecond = now.get(Calendar.SECOND)
 
-            val monthLabel = if (currentCalMonth == 11) "نوفمبر" else "أكتوبر"
+            val monthLabel = PrayerDateUtils.getArabicMonthName(currentCalMonth)
             val dateChipText = "$currentCalDay $monthLabel"
 
             val todayAdjusted = repository.getAdjustedDayPrayers(
@@ -177,12 +177,10 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
             } else {
                 // After Isha -> Tomorrow's Fajr
                 isIqamaActive = false
-                val (tomorrowMonth, tomorrowDay) = if (currentCalDay >= maxDays) {
-                    val nextMonth = if (currentCalMonth == 10) 11 else 10
-                    Pair(nextMonth, 1)
-                } else {
-                    Pair(currentCalMonth, currentCalDay + 1)
-                }
+                val tomorrowCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
+                val tomorrowMonth = (tomorrowCal.get(Calendar.MONTH) + 1).coerceIn(1, 12)
+                val tomorrowMaxDays = repository.getAllDays(tomorrowMonth).size.coerceAtLeast(1)
+                val tomorrowDay = tomorrowCal.get(Calendar.DAY_OF_MONTH).coerceIn(1, tomorrowMaxDays)
                 val tomorrowAdjusted = repository.getAdjustedDayPrayers(
                     tomorrowMonth,
                     tomorrowDay,

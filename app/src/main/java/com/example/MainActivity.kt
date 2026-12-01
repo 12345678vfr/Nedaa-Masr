@@ -254,9 +254,6 @@ fun LuxorPrayerApp(
                     ScreenTab.SETTINGS -> {
                         SettingsScreen(
                             uiState = uiState,
-                            onTimeModeChange = { mode ->
-                                viewModel.setTimeMode(mode)
-                            },
                             onThemePaletteChange = { palette ->
                                 viewModel.setAppPalette(palette)
                             },

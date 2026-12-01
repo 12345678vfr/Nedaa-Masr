@@ -41,13 +41,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mosque
-import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -83,13 +81,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.data.model.AppThemePalette
 import com.example.data.model.PrayerAlarmConfig
 import com.example.data.model.PrayerType
-import com.example.data.model.TimeMode
 import com.example.ui.MainUiState
 
 @Composable
 fun SettingsScreen(
     uiState: MainUiState,
-    onTimeModeChange: (TimeMode) -> Unit,
     onThemePaletteChange: (AppThemePalette) -> Unit,
     onAlarmConfigChange: (PrayerType, Boolean, Int) -> Unit,
     onSetCustomSound: (String, String?) -> Unit,
@@ -460,126 +456,7 @@ fun SettingsScreen(
             }
         }
 
-        // Section 2: Daylight Saving / Winter Time
-        item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("time_mode_card"),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "نظام التوقيت (الصيفي / الشتوي)",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                    }
-
-                    Text(
-                        text = "يبدأ التطبيق افتراضيًا بالتوقيت الشتوي لمحافظة الأقصر، وعند اختيار التوقيت الصيفي يتم تطبيق فرق الساعة وتحديث جميع التنبيهات تلقائيًا.",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-
-                    val isSummer = uiState.timeMode == TimeMode.SUMMER
-                    val isWinter = uiState.timeMode == TimeMode.WINTER
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Summer Time Button
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("select_summer_time")
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    if (isSummer) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                )
-                                .border(
-                                    width = if (isSummer) 2.dp else 1.dp,
-                                    color = if (isSummer) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                .clickable { onTimeModeChange(TimeMode.SUMMER) }
-                                .padding(vertical = 14.dp, horizontal = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = Icons.Default.WbSunny,
-                                    contentDescription = null,
-                                    tint = if (isSummer) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "التوقيت الصيفي",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = if (isSummer) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-
-                        // Winter Time Button
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("select_winter_time")
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    if (isWinter) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                )
-                                .border(
-                                    width = if (isWinter) 2.dp else 1.dp,
-                                    color = if (isWinter) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant,
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                .clickable { onTimeModeChange(TimeMode.WINTER) }
-                                .padding(vertical = 14.dp, horizontal = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = Icons.Default.NightsStay,
-                                    contentDescription = null,
-                                    tint = if (isWinter) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "التوقيت الشتوي",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = if (isWinter) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Section 3: Sound Settings & Audio Test
+        // Section 2: Sound Settings & Audio Test
         item {
             Card(
                 modifier = Modifier
@@ -917,7 +794,7 @@ fun SettingsScreen(
                                     )
                                 }
                                 Text(
-                                    text = "${uiState.selectedDay} ${if (uiState.selectedMonth == 11) "نوفمبر" else "أكتوبر"}",
+                                    text = "${uiState.selectedDay} ${com.example.util.PrayerDateUtils.getArabicMonthName(uiState.selectedMonth)}",
                                     color = Color(0xFF94A3B8),
                                     fontSize = 11.sp
                                 )
