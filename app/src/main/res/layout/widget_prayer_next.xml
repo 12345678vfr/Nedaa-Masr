@@ -277,6 +277,35 @@
 
     </RelativeLayout>
 
+    <!-- Forced update notice: stays until the new version is installed; the prayer times above remain visible -->
+    <RelativeLayout
+        android:id="@+id/widget_update_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_widget_update"
+        android:paddingLeft="10dp"
+        android:paddingRight="10dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:layoutDirection="rtl"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/widget_update_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:text="⚠️ يلزم تحديث التطبيق — اضغط هنا للتحميل"
+            android:textColor="#1A1200"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false" />
+
+    </RelativeLayout>
+
     <!-- Announcement from the dashboard: a line of text, or a banner picture, with a close button -->
     <RelativeLayout
         android:id="@+id/widget_ad_container"

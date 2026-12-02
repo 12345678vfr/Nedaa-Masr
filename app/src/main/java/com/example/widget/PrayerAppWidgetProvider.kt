@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
+import com.example.BuildConfig
 import com.example.MainActivity
 import com.example.R
 import com.example.data.model.PrayerType
@@ -81,7 +82,32 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
         private const val REQUEST_CODE_WIDGET_ALARM = 888
         private const val REQUEST_CODE_AD_CLOSE = 889
         private const val REQUEST_CODE_AD_LINK = 890
+        private const val REQUEST_CODE_UPDATE_LINK = 891
         private const val ANNOUNCEMENT_CHECK_MILLIS = 10 * 60 * 1000L
+
+        /**
+         * While a forced update is pending, shows a notice at the bottom of the widget that opens the
+         * download link. It cannot be closed: it goes away only once the new version is installed.
+         * Returns true when the notice is showing.
+         */
+        private fun bindUpdateNotice(context: Context, views: RemoteViews): Boolean {
+            val update = AnnouncementRepository.cachedUpdate(context)
+                ?.takeIf { BuildConfig.VERSION_CODE < it.minVersionCode }
+            if (update == null) {
+                views.setViewVisibility(R.id.widget_update_container, View.GONE)
+                return false
+            }
+            views.setViewVisibility(R.id.widget_update_container, View.VISIBLE)
+            val open = Intent(Intent.ACTION_VIEW, Uri.parse(update.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            views.setOnClickPendingIntent(
+                R.id.widget_update_container,
+                PendingIntent.getActivity(
+                    context, REQUEST_CODE_UPDATE_LINK, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            return true
+        }
 
         /** Shows the dashboard announcement at the bottom of the widget, unless it was closed here. */
         private fun bindAnnouncement(context: Context, views: RemoteViews) {
@@ -318,7 +344,12 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_prayer_time, prayerTimeFormatted)
             views.setTextViewText(R.id.widget_countdown_title, countdownTitle)
 
-            bindAnnouncement(context, views)
+            // The update notice takes the place of an announcement; the times above are never hidden
+            if (bindUpdateNotice(context, views)) {
+                views.setViewVisibility(R.id.widget_ad_container, View.GONE)
+            } else {
+                bindAnnouncement(context, views)
+            }
 
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

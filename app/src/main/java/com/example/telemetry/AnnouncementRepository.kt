@@ -131,6 +131,7 @@ object AnnouncementRepository {
                 if (!root.optBoolean("ok")) return Result.failure(IllegalStateException("server"))
 
                 val before = cached(context)?.id
+                val beforeUpdate = cachedUpdate(context)?.minVersionCode
                 val result = DashboardConfig(parse(text), parseUpdate(text))
                 prefs(context).edit()
                     .putString(KEY_CACHED, text)
@@ -139,7 +140,7 @@ object AnnouncementRepository {
                 // Download the picture now, so the app card and the widget both have it
                 result.announcement?.takeIf { it.isBanner && !bannerFile(context, it.id).exists() }?.let { bannerFor(context, it) }
                 _config.value = result
-                if (before != result.announcement?.id) {
+                if (before != result.announcement?.id || beforeUpdate != result.update?.minVersionCode) {
                     PrayerAppWidgetProvider.updateAllWidgets(context.applicationContext)
                 }
                 Result.success(result)
