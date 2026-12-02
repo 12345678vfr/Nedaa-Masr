@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.repository.PrayerRepository
 import com.example.telemetry.UsageReporter
+import com.example.ui.components.ForceUpdateGate
 import com.example.ui.MainViewModel
 import com.example.ui.screens.DhikrScreen
 import com.example.ui.screens.HomeScreen
@@ -85,10 +86,12 @@ class MainActivity : ComponentActivity() {
 
             MyApplicationTheme(appPalette = uiState.appPalette) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    LuxorPrayerApp(
-                        viewModel = viewModel,
-                        repository = repository
-                    )
+                    ForceUpdateGate {
+                        LuxorPrayerApp(
+                            viewModel = viewModel,
+                            repository = repository
+                        )
+                    }
                 }
             }
         }

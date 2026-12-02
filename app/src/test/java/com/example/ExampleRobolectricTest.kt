@@ -202,6 +202,21 @@ class ExampleRobolectricTest {
     }
 
     @Test
+    fun `forced update is parsed only with a valid link and version`() {
+        val repo = com.example.telemetry.AnnouncementRepository
+        assertEquals(null, repo.parseUpdate("""{"ok":true,"announcement":null,"update":null}"""))
+        val update = repo.parseUpdate("""{"ok":true,"update":{"required":true,"min_version_code":118,"message":"m","url":"https://e.com/a.apk"}}""")
+        assertEquals(118, update?.minVersionCode)
+        assertEquals("m", update?.message)
+        assertEquals(null, repo.parseUpdate("""{"ok":true,"update":{"required":true,"min_version_code":118,"message":"m","url":"javascript:x"}}"""))
+        assertEquals(null, repo.parseUpdate("""{"ok":true,"update":{"required":true,"min_version_code":0,"message":"m","url":"https://e.com"}}"""))
+        assertEquals(
+            com.example.telemetry.AnnouncementRepository.DEFAULT_UPDATE_MESSAGE,
+            repo.parseUpdate("""{"ok":true,"update":{"required":true,"min_version_code":5,"message":"","url":"https://e.com"}}""")?.message
+        )
+    }
+
+    @Test
     fun `next prayer never selects sunrise or sunset`() {
         val prayers = listOf(
             AdjustedPrayerItem(PrayerType.FAJR, "04:41", "04:41", 4, 41, "04:41 ص"),

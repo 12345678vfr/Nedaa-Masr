@@ -58,7 +58,7 @@ fun AnnouncementCard(modifier: Modifier = Modifier) {
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { AnnouncementRepository.fetch(context) }
-            .onSuccess { announcement = it }
+            .onSuccess { announcement = it.announcement }
     }
     val imageUrl = announcement?.imageUrl
     LaunchedEffect(imageUrl) {

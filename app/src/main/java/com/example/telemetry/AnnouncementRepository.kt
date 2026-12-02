@@ -19,7 +19,17 @@ data class Announcement(
     val isBanner: Boolean get() = kind == "banner" && imageUrl != null
 }
 
+/** A forced update: versions below minVersionCode cannot be used until the app is updated from url. */
+data class ForceUpdate(val minVersionCode: Int, val message: String, val url: String)
+
+/** Everything the dashboard tells the app in one request. */
+data class DashboardConfig(val announcement: Announcement?, val update: ForceUpdate?)
+
 object AnnouncementRepository {
+
+    const val DEFAULT_UPDATE_MESSAGE =
+        "تتوفر نسخة جديدة من تطبيق نداء، ولا يمكن متابعة استخدام النسخة الحالية.\n" +
+            "اضغط على الزر أدناه لتحميل النسخة الجديدة وتثبيتها فوق القديمة، وستبقى إعداداتك كما هي."
 
     private const val ENDPOINT = "https://nedaa-dashboard.tgseed.net/api/announcement.php"
     private const val PREFS_NAME = "nada_announcement"
@@ -50,6 +60,26 @@ object AnnouncementRepository {
         }
     }
 
+    /** Returns null unless the response demands an update with a valid web link. */
+    fun parseUpdate(json: String): ForceUpdate? {
+        return try {
+            val root = JSONObject(json)
+            if (!root.optBoolean("ok")) return null
+            val update = root.optJSONObject("update") ?: return null
+            if (!update.optBoolean("required")) return null
+            val url = update.optString("url")
+            val min = update.optInt("min_version_code", 0)
+            if (min <= 0 || !(url.startsWith("https://") || url.startsWith("http://"))) return null
+            ForceUpdate(min, update.optString("message").ifBlank { DEFAULT_UPDATE_MESSAGE }, url)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Last forced-update requirement seen, so it still applies when the phone is offline. */
+    fun cachedUpdate(context: Context): ForceUpdate? =
+        prefs(context).getString(KEY_CACHED, null)?.let { parseUpdate(it) }
+
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     /** Last announcement seen, so it appears instantly and works offline. */
@@ -64,9 +94,9 @@ object AnnouncementRepository {
 
     /**
      * Asks the server for the live announcement. Blocking: call from a background thread.
-     * Returns Result.success(null) when there is none, and a failure when offline.
+     * Returns a failure when offline.
      */
-    fun fetch(context: Context): Result<Announcement?> {
+    fun fetch(context: Context): Result<DashboardConfig> {
         return try {
             val connection = URL(ENDPOINT).openConnection() as HttpURLConnection
             try {
@@ -76,11 +106,8 @@ object AnnouncementRepository {
                 val text = connection.inputStream.bufferedReader().use { it.readText() }
                 val root = JSONObject(text)
                 if (!root.optBoolean("ok")) return Result.failure(IllegalStateException("server"))
-                val announcement = parse(text)
-                prefs(context).edit().apply {
-                    if (announcement == null) remove(KEY_CACHED) else putString(KEY_CACHED, text)
-                }.apply()
-                Result.success(announcement)
+                prefs(context).edit().putString(KEY_CACHED, text).apply()
+                Result.success(DashboardConfig(parse(text), parseUpdate(text)))
             } finally {
                 connection.disconnect()
             }
