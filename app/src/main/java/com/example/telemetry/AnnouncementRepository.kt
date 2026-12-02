@@ -3,9 +3,15 @@ package com.example.telemetry
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.example.widget.PrayerAppWidgetProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.Executors
 
 /** An announcement published from the Nada dashboard: a text message or a banner image. */
 data class Announcement(
@@ -35,7 +41,17 @@ object AnnouncementRepository {
     private const val PREFS_NAME = "nada_announcement"
     private const val KEY_CACHED = "cached"
     private const val KEY_DISMISSED = "dismissed_id"
+    private const val KEY_WIDGET_DISMISSED = "widget_dismissed_id"
+    private const val KEY_LAST_FETCH = "last_fetch"
     private const val MAX_IMAGE_BYTES = 3 * 1024 * 1024
+    private const val BANNER_FILE_PREFIX = "ad_banner_"
+
+    private val executor = Executors.newSingleThreadExecutor()
+
+    private val _config = MutableStateFlow<DashboardConfig?>(null)
+
+    /** Latest answer from the server in this run; null until the first successful check. */
+    val config: StateFlow<DashboardConfig?> get() = _config
 
     /** Returns null when the text is not a valid live announcement. */
     fun parse(json: String): Announcement? {
@@ -76,15 +92,15 @@ object AnnouncementRepository {
         }
     }
 
-    /** Last forced-update requirement seen, so it still applies when the phone is offline. */
-    fun cachedUpdate(context: Context): ForceUpdate? =
-        prefs(context).getString(KEY_CACHED, null)?.let { parseUpdate(it) }
-
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     /** Last announcement seen, so it appears instantly and works offline. */
     fun cached(context: Context): Announcement? =
         prefs(context).getString(KEY_CACHED, null)?.let { parse(it) }
+
+    /** Last forced-update requirement seen, so it still applies when the phone is offline. */
+    fun cachedUpdate(context: Context): ForceUpdate? =
+        prefs(context).getString(KEY_CACHED, null)?.let { parseUpdate(it) }
 
     fun dismissedId(context: Context): Int = prefs(context).getInt(KEY_DISMISSED, -1)
 
@@ -92,9 +108,16 @@ object AnnouncementRepository {
         prefs(context).edit().putInt(KEY_DISMISSED, id).apply()
     }
 
+    /** The widget has its own close button, so closing it there leaves the in-app card alone. */
+    fun widgetDismissedId(context: Context): Int = prefs(context).getInt(KEY_WIDGET_DISMISSED, -1)
+
+    fun dismissInWidget(context: Context, id: Int) {
+        prefs(context).edit().putInt(KEY_WIDGET_DISMISSED, id).apply()
+    }
+
     /**
-     * Asks the server for the live announcement. Blocking: call from a background thread.
-     * Returns a failure when offline.
+     * Asks the server for the live announcement and update requirement. Blocking: call from a
+     * background thread. Returns a failure when offline.
      */
     fun fetch(context: Context): Result<DashboardConfig> {
         return try {
@@ -106,8 +129,20 @@ object AnnouncementRepository {
                 val text = connection.inputStream.bufferedReader().use { it.readText() }
                 val root = JSONObject(text)
                 if (!root.optBoolean("ok")) return Result.failure(IllegalStateException("server"))
-                prefs(context).edit().putString(KEY_CACHED, text).apply()
-                Result.success(DashboardConfig(parse(text), parseUpdate(text)))
+
+                val before = cached(context)?.id
+                val result = DashboardConfig(parse(text), parseUpdate(text))
+                prefs(context).edit()
+                    .putString(KEY_CACHED, text)
+                    .putLong(KEY_LAST_FETCH, System.currentTimeMillis())
+                    .apply()
+                // Download the picture now, so the app card and the widget both have it
+                result.announcement?.takeIf { it.isBanner && !bannerFile(context, it.id).exists() }?.let { bannerFor(context, it) }
+                _config.value = result
+                if (before != result.announcement?.id) {
+                    PrayerAppWidgetProvider.updateAllWidgets(context.applicationContext)
+                }
+                Result.success(result)
             } finally {
                 connection.disconnect()
             }
@@ -116,8 +151,45 @@ object AnnouncementRepository {
         }
     }
 
+    /** Used by the home-screen widget, which can run without the app being open. */
+    fun refreshInBackground(context: Context, minAgeMillis: Long) {
+        val app = context.applicationContext
+        val age = System.currentTimeMillis() - prefs(app).getLong(KEY_LAST_FETCH, 0L)
+        if (age in 0 until minAgeMillis) return
+        // Mark first so a burst of widget updates sends one request
+        prefs(app).edit().putLong(KEY_LAST_FETCH, System.currentTimeMillis()).apply()
+        executor.execute { fetch(app) }
+    }
+
+    private fun bannerFile(context: Context, id: Int) = File(context.filesDir, "$BANNER_FILE_PREFIX$id.jpg")
+
+    /** The banner picture: from disk if already downloaded, otherwise downloaded and kept. Blocking. */
+    fun bannerFor(context: Context, announcement: Announcement): Bitmap? {
+        val file = bannerFile(context, announcement.id)
+        if (file.exists()) {
+            BitmapFactory.decodeFile(file.path)?.let { return it }
+        }
+        val bitmap = announcement.imageUrl?.let { loadImage(it) } ?: return null
+        try {
+            context.filesDir.listFiles { f -> f.name.startsWith(BANNER_FILE_PREFIX) }?.forEach { it.delete() }
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return bitmap
+    }
+
+    /** A small copy of the saved banner for the widget (its views have a size limit). */
+    fun widgetBanner(context: Context, announcement: Announcement): Bitmap? {
+        val file = bannerFile(context, announcement.id)
+        val full = (if (file.exists()) BitmapFactory.decodeFile(file.path) else null) ?: return null
+        val width = 480
+        if (full.width <= width) return full
+        return Bitmap.createScaledBitmap(full, width, full.height * width / full.width, true)
+    }
+
     /** Downloads a banner image, scaled down to save memory. Blocking. */
-    fun loadImage(url: String): Bitmap? {
+    private fun loadImage(url: String): Bitmap? {
         return try {
             val connection = URL(url).openConnection() as HttpURLConnection
             try {
@@ -125,7 +197,7 @@ object AnnouncementRepository {
                 connection.readTimeout = 10_000
                 if (connection.responseCode != 200) return null
                 val bytes = connection.inputStream.use { stream ->
-                    val out = java.io.ByteArrayOutputStream()
+                    val out = ByteArrayOutputStream()
                     val buffer = ByteArray(8192)
                     while (true) {
                         val read = stream.read(buffer)

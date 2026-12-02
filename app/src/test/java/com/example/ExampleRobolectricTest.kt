@@ -217,6 +217,16 @@ class ExampleRobolectricTest {
     }
 
     @Test
+    fun `theme mode defaults to system and is remembered`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = com.example.data.preferences.PrayerPreferences(context)
+        assertEquals(com.example.data.model.ThemeMode.SYSTEM, preferences.themeMode)
+        preferences.themeMode = com.example.data.model.ThemeMode.LIGHT
+        assertEquals(com.example.data.model.ThemeMode.LIGHT, com.example.data.preferences.PrayerPreferences(context).themeMode)
+        assertEquals(com.example.data.model.ThemeMode.SYSTEM, com.example.data.model.ThemeMode.fromId("nonsense"))
+    }
+
+    @Test
     fun `next prayer never selects sunrise or sunset`() {
         val prayers = listOf(
             AdjustedPrayerItem(PrayerType.FAJR, "04:41", "04:41", 4, 41, "04:41 ص"),

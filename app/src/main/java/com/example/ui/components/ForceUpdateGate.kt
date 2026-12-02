@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -24,54 +23,54 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.BuildConfig
 import com.example.telemetry.AnnouncementRepository
 import com.example.telemetry.ForceUpdate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+
+private const val CHECK_EVERY_MILLIS = 60_000L
 
 /**
  * Shows [content] normally, but replaces it with a blocking "update required" screen when the
  * dashboard demands a newer version than this one. The last requirement is remembered, so it
  * also applies without internet. Prayer alarms are not affected: only the screens are blocked.
+ *
+ * While the app is on screen it asks the dashboard every minute, so a new announcement or an
+ * update requirement shows up without the user leaving the page.
  */
 @Composable
 fun ForceUpdateGate(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var update by remember { mutableStateOf(AnnouncementRepository.cachedUpdate(context)) }
-    var checks by remember { mutableStateOf(0) }
+    val config by AnnouncementRepository.config.collectAsState()
+    val saved = remember { AnnouncementRepository.cachedUpdate(context) }
 
-    // Check every time the app comes back to the foreground
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) checks++
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                withContext(Dispatchers.IO) { AnnouncementRepository.fetch(context) }
+                delay(CHECK_EVERY_MILLIS)
+            }
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    LaunchedEffect(checks) {
-        withContext(Dispatchers.IO) { AnnouncementRepository.fetch(context) }
-            .onSuccess { update = it.update }
     }
 
+    val update = if (config != null) config?.update else saved
     val required = update?.takeIf { BuildConfig.VERSION_CODE < it.minVersionCode }
     if (required != null) {
         ForceUpdateScreen(required)
@@ -133,18 +132,7 @@ private fun ForceUpdateScreen(update: ForceUpdate) {
             onClick = { openLink() },
             modifier = Modifier.fillMaxWidth().testTag("force_update_button")
         ) { Text("تحميل النسخة الجديدة", fontWeight = FontWeight.Bold) }
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = update.url,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
-            textDecoration = TextDecoration.Underline,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .clickable { openLink() }
-                .padding(8.dp)
-                .testTag("force_update_link")
-        )
+        Spacer(Modifier.height(8.dp))
         TextButton(onClick = { closeApp() }) { Text("إغلاق التطبيق") }
     }
 }

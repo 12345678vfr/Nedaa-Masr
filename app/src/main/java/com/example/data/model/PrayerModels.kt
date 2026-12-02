@@ -72,6 +72,17 @@ enum class AppThemePalette(
     }
 }
 
+/** Light or dark appearance: follow the phone, or force one. */
+enum class ThemeMode(val id: String, val title: String) {
+    SYSTEM("system", "حسب الهاتف"),
+    LIGHT("light", "فاتح"),
+    DARK("dark", "داكن");
+
+    companion object {
+        fun fromId(id: String?): ThemeMode = entries.find { it.id == id } ?: SYSTEM
+    }
+}
+
 data class RawDayPrayer(
     val day: Int,
     val fajr: String,

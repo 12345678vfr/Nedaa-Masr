@@ -84,12 +84,14 @@ import com.example.data.model.PrayerType
 import com.example.ui.MainUiState
 import com.example.ui.components.CityPickerDialog
 import com.example.ui.components.CitySettingCard
+import com.example.ui.components.ThemeModeSelector
 
 @Composable
 fun SettingsScreen(
     uiState: MainUiState,
     onSelectCity: (String) -> Unit,
     onThemePaletteChange: (AppThemePalette) -> Unit,
+    onThemeModeChange: (com.example.data.model.ThemeMode) -> Unit = {},
     onAlarmConfigChange: (PrayerType, Boolean, Int) -> Unit,
     onSetCustomSound: (String, String?) -> Unit,
     onSetDefaultSound: () -> Unit,
@@ -413,6 +415,8 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
+
+                    ThemeModeSelector(selected = uiState.themeMode, onSelect = onThemeModeChange)
 
                     // Theme selector items
                     AppThemePalette.entries.forEach { palette ->

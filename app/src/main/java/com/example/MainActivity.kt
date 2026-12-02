@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.repository.PrayerRepository
+import com.example.data.model.ThemeMode
 import com.example.telemetry.UsageReporter
 import com.example.ui.components.ForceUpdateGate
 import com.example.ui.MainViewModel
@@ -84,7 +85,26 @@ class MainActivity : ComponentActivity() {
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-            MyApplicationTheme(appPalette = uiState.appPalette) {
+            val darkTheme = when (uiState.themeMode) {
+                ThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            // Keep the status and navigation bar icons readable in the chosen mode
+            androidx.compose.runtime.DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = androidx.activity.SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT
+                    ) { darkTheme },
+                    navigationBarStyle = androidx.activity.SystemBarStyle.auto(
+                        android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
+                        android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+                    ) { darkTheme }
+                )
+                onDispose {}
+            }
+
+            MyApplicationTheme(darkTheme = darkTheme, appPalette = uiState.appPalette) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     ForceUpdateGate {
                         LuxorPrayerApp(
@@ -278,6 +298,9 @@ fun LuxorPrayerApp(
                             },
                             onThemePaletteChange = { palette ->
                                 viewModel.setAppPalette(palette)
+                            },
+                            onThemeModeChange = { mode ->
+                                viewModel.setThemeMode(mode)
                             },
                             onAlarmConfigChange = { prayer, enabled, offset ->
                                 viewModel.updateAlarmConfig(prayer, enabled, offset)

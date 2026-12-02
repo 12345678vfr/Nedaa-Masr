@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.view.View
@@ -17,6 +18,7 @@ import com.example.R
 import com.example.data.model.PrayerType
 import com.example.data.preferences.PrayerPreferences
 import com.example.data.repository.PrayerRepository
+import com.example.telemetry.AnnouncementRepository
 import com.example.util.PrayerDateUtils
 import java.util.Calendar
 import java.util.Locale
@@ -36,11 +38,22 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
             }
         }
         scheduleNextWidgetUpdate(context, minNextEventMillis)
+        AnnouncementRepository.refreshInBackground(context, ANNOUNCEMENT_CHECK_MILLIS)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         val action = intent.action
+        if (action == ACTION_DISMISS_AD) {
+            val id = intent.getIntExtra(EXTRA_AD_ID, -1)
+            if (id >= 0) AnnouncementRepository.dismissInWidget(context, id)
+            updateAllWidgets(context)
+            return
+        }
+        if (action == ACTION_UPDATE_WIDGET) {
+            // The widget works without the app open, so it also looks for new announcements
+            AnnouncementRepository.refreshInBackground(context, ANNOUNCEMENT_CHECK_MILLIS)
+        }
         if (action == ACTION_UPDATE_WIDGET ||
             action == Intent.ACTION_TIME_CHANGED ||
             action == Intent.ACTION_TIMEZONE_CHANGED ||
@@ -63,7 +76,57 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_UPDATE_WIDGET = "com.example.ACTION_UPDATE_WIDGET"
+        const val ACTION_DISMISS_AD = "com.example.ACTION_DISMISS_WIDGET_AD"
+        private const val EXTRA_AD_ID = "ad_id"
         private const val REQUEST_CODE_WIDGET_ALARM = 888
+        private const val REQUEST_CODE_AD_CLOSE = 889
+        private const val REQUEST_CODE_AD_LINK = 890
+        private const val ANNOUNCEMENT_CHECK_MILLIS = 10 * 60 * 1000L
+
+        /** Shows the dashboard announcement at the bottom of the widget, unless it was closed here. */
+        private fun bindAnnouncement(context: Context, views: RemoteViews) {
+            val ad = AnnouncementRepository.cached(context)
+            val picture = if (ad != null && ad.isBanner) AnnouncementRepository.widgetBanner(context, ad) else null
+            if (ad == null || ad.id == AnnouncementRepository.widgetDismissedId(context) || (ad.isBanner && picture == null)) {
+                views.setViewVisibility(R.id.widget_ad_container, View.GONE)
+                return
+            }
+            views.setViewVisibility(R.id.widget_ad_container, View.VISIBLE)
+            if (picture != null) {
+                views.setViewVisibility(R.id.widget_ad_image, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_ad_text, View.GONE)
+                views.setImageViewBitmap(R.id.widget_ad_image, picture)
+            } else {
+                views.setViewVisibility(R.id.widget_ad_image, View.GONE)
+                views.setViewVisibility(R.id.widget_ad_text, View.VISIBLE)
+                views.setTextViewText(
+                    R.id.widget_ad_text,
+                    listOf(ad.title, ad.body).filter { it.isNotBlank() }.joinToString(" — ")
+                )
+            }
+
+            if (ad.link != null) {
+                val open = Intent(Intent.ACTION_VIEW, Uri.parse(ad.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val openPending = PendingIntent.getActivity(
+                    context, REQUEST_CODE_AD_LINK, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_ad_text, openPending)
+                views.setOnClickPendingIntent(R.id.widget_ad_image, openPending)
+            }
+
+            val close = Intent(context, PrayerAppWidgetProvider::class.java).apply {
+                action = ACTION_DISMISS_AD
+                putExtra(EXTRA_AD_ID, ad.id)
+            }
+            views.setOnClickPendingIntent(
+                R.id.widget_ad_close,
+                PendingIntent.getBroadcast(
+                    context, REQUEST_CODE_AD_CLOSE, close,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+        }
 
         fun updateAppWidget(
             context: Context,
@@ -254,6 +317,8 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_prayer_name, prayerName)
             views.setTextViewText(R.id.widget_prayer_time, prayerTimeFormatted)
             views.setTextViewText(R.id.widget_countdown_title, countdownTitle)
+
+            bindAnnouncement(context, views)
 
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

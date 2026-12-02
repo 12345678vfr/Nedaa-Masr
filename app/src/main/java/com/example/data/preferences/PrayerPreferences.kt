@@ -3,6 +3,7 @@ package com.example.data.preferences
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.data.model.AppThemePalette
+import com.example.data.model.ThemeMode
 import com.example.data.model.City
 import com.example.data.model.PrayerAlarmConfig
 import com.example.data.model.PrayerType
@@ -33,6 +34,12 @@ class PrayerPreferences(context: Context) {
         }
         set(value) {
             prefs.edit().putString(KEY_APP_THEME, value.id).apply()
+        }
+
+    var themeMode: ThemeMode
+        get() = ThemeMode.fromId(prefs.getString(KEY_THEME_MODE, null))
+        set(value) {
+            prefs.edit().putString(KEY_THEME_MODE, value.id).apply()
         }
 
     fun getAlarmConfig(prayer: PrayerType): PrayerAlarmConfig {
@@ -81,6 +88,7 @@ class PrayerPreferences(context: Context) {
         private const val KEY_TIME_MODE = "time_mode"
         private const val KEY_CITY_ID = "selected_city_id"
         private const val KEY_APP_THEME = "app_theme_palette"
+        private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_SOUND_TYPE = "sound_type"
         private const val KEY_IS_CUSTOM_SOUND = "is_custom_sound"
         private const val KEY_CUSTOM_SOUND_URI = "custom_sound_uri"

@@ -277,4 +277,52 @@
 
     </RelativeLayout>
 
+    <!-- Announcement from the dashboard: a line of text, or a banner picture, with a close button -->
+    <RelativeLayout
+        android:id="@+id/widget_ad_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_widget_ad"
+        android:padding="6dp"
+        android:layoutDirection="rtl"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/widget_ad_image"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:scaleType="fitCenter"
+            android:contentDescription="إعلان"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/widget_ad_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:layout_marginLeft="30dp"
+            android:gravity="right|center_vertical"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/widget_ad_close"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_alignParentLeft="true"
+            android:layout_alignParentTop="true"
+            android:gravity="center"
+            android:text="✕"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:background="@drawable/bg_widget_ad_close"
+            android:contentDescription="إغلاق الإعلان" />
+
+    </RelativeLayout>
+
 </LinearLayout>

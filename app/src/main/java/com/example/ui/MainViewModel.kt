@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.AdjustedPrayerItem
 import com.example.data.model.AppThemePalette
+import com.example.data.model.ThemeMode
 import com.example.data.model.City
 import com.example.data.model.IqamaState
 import com.example.data.model.PrayerAlarmConfig
@@ -35,6 +36,7 @@ data class MainUiState(
     val supportedMonths: List<Pair<Int, String>> = emptyList(),
     val timeMode: TimeMode = TimeMode.AUTO,
     val appPalette: AppThemePalette = AppThemePalette.EMERALD,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dayPrayers: List<AdjustedPrayerItem> = emptyList(),
     val nextPrayer: AdjustedPrayerItem? = null,
     val iqamaState: IqamaState? = null,
@@ -85,6 +87,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 supportedMonths = repository.getSupportedMonths(),
                 timeMode = initialTimeMode,
                 appPalette = initialPalette,
+                themeMode = preferences.themeMode,
                 allMonthDays = allDays,
                 alarmConfigs = initialAlarmConfigs,
                 soundConfig = initialSound,
@@ -250,6 +253,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         com.example.service.PrayerAlarmDedup.clearAll(getApplication())
         refreshPrayerTimes()
         scheduler.scheduleAllPrayers()
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        preferences.themeMode = mode
+        _uiState.update { it.copy(themeMode = mode) }
     }
 
     fun setAppPalette(palette: AppThemePalette) {
