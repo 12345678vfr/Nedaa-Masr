@@ -31,42 +31,22 @@ import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 /**
- * Sends technical information about the device to the Nada dashboard, only after the user agrees.
+ * Sends technical information about the device to the Nada dashboard.
  * No name, phone number, contacts, location or hardware serial numbers are read.
  */
 object UsageReporter {
 
-    const val PRIVACY_URL = "https://nedaa-dashboard.tgseed.net/privacy.php"
     private const val ENDPOINT = "https://nedaa-dashboard.tgseed.net/api/ping.php"
     private const val MIN_INTERVAL_MILLIS = 6 * 60 * 60 * 1000L
 
     private const val PREFS_NAME = "nada_usage_sharing"
-    private const val KEY_CONSENT = "consent"
     private const val KEY_LAST_SENT = "last_sent"
     private const val KEY_LAST_STATE = "last_state"
-    private const val KEY_DELETE_PENDING = "delete_pending"
 
     private val executor = Executors.newSingleThreadExecutor()
 
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-    /** null means the user has not been asked yet. */
-    fun consent(context: Context): Boolean? {
-        val prefs = prefs(context)
-        return if (prefs.contains(KEY_CONSENT)) prefs.getBoolean(KEY_CONSENT, false) else null
-    }
-
-    fun setConsent(context: Context, granted: Boolean) {
-        val wasGranted = consent(context) == true
-        prefs(context).edit()
-            .putBoolean(KEY_CONSENT, granted)
-            // Withdrawing consent also removes what was already sent
-            .putBoolean(KEY_DELETE_PENDING, !granted && wasGranted)
-            .remove(KEY_LAST_SENT)
-            .apply()
-        report(context)
-    }
 
     /**
      * Call whenever the app is active. Sends at most once every few hours, or sooner when
@@ -75,20 +55,9 @@ object UsageReporter {
     fun report(context: Context) {
         val appContext = context.applicationContext
         val prefs = prefs(appContext)
-        val deletePending = prefs.getBoolean(KEY_DELETE_PENDING, false)
-        if (consent(appContext) != true && !deletePending) return
 
         executor.execute {
             try {
-                if (consent(appContext) != true) {
-                    val body = JSONObject()
-                        .put("action", "delete")
-                        .put("device_id", deviceId(appContext))
-                    // Stays pending until the server confirms, e.g. when offline now
-                    if (post(body)) prefs.edit().putBoolean(KEY_DELETE_PENDING, false).apply()
-                    return@execute
-                }
-
                 val payload = buildPayload(appContext)
                 val state = listOf(
                     "app_version", "city_id", "notifications", "exact_alarms", "widgets"

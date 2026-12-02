@@ -73,6 +73,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.ui.MainUiState
+import com.example.ui.components.AnnouncementCard
 import com.example.ui.components.CityPickerDialog
 import com.example.ui.components.PrayerCard
 
@@ -420,6 +421,11 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        // Announcement published from the dashboard (text or banner)
+        item {
+            AnnouncementCard()
         }
 
         // Month Selector Bar (جميع الشهور 1..12)

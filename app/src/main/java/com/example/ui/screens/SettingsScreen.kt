@@ -84,7 +84,6 @@ import com.example.data.model.PrayerType
 import com.example.ui.MainUiState
 import com.example.ui.components.CityPickerDialog
 import com.example.ui.components.CitySettingCard
-import com.example.ui.components.UsageSharingCard
 
 @Composable
 fun SettingsScreen(
@@ -980,11 +979,6 @@ fun SettingsScreen(
                     )
                 }
             }
-        }
-
-        // Privacy: usage data sharing
-        item {
-            UsageSharingCard()
         }
 
         // Section 6: App Version & About

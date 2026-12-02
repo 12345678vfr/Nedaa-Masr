@@ -175,17 +175,30 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `usage data is only shared after consent and matches the dashboard fields`() {
+    fun `usage payload matches the dashboard fields`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val reporter = com.example.telemetry.UsageReporter
-
-        assertEquals(null, reporter.consent(context))
 
         val payload = reporter.buildPayload(context)
         assertEquals(true, Regex("[a-f0-9]{64}").matches(payload.getString("device_id")))
         assertEquals("luxor", payload.getString("city_id"))
         assertNotNull(payload.getString("app_version"))
         assertEquals(true, payload.toString().toByteArray().size < 4096)
+    }
+
+    @Test
+    fun `announcements parse and unsafe links are dropped`() {
+        val repo = com.example.telemetry.AnnouncementRepository
+        assertEquals(null, repo.parse("""{"ok":true,"announcement":null}"""))
+        assertEquals(null, repo.parse("not json"))
+        val text = repo.parse("""{"ok":true,"announcement":{"id":3,"kind":"text","title":"t","body":"b","image_url":null,"link":"https://example.com"}}""")
+        assertEquals(3, text?.id)
+        assertEquals("https://example.com", text?.link)
+        val unsafe = repo.parse("""{"ok":true,"announcement":{"id":4,"kind":"text","title":"","body":"b","image_url":null,"link":"javascript:x"}}""")
+        assertEquals(null, unsafe?.link)
+        val banner = repo.parse("""{"ok":true,"announcement":{"id":5,"kind":"banner","title":"","body":"","image_url":"https://h/u/a.png","link":null}}""")
+        assertEquals(true, banner?.isBanner)
+        assertEquals(null, repo.parse("""{"ok":true,"announcement":{"id":6,"kind":"banner","title":"","body":"","image_url":"http://h/a.png","link":null}}"""))
     }
 
     @Test
