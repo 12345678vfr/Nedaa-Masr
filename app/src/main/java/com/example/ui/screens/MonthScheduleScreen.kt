@@ -66,7 +66,9 @@ fun MonthScheduleScreen(
     val supportedMonths = repository.getSupportedMonths()
     val use24 = uiState.use24HourClock
     fun clock(t: String) = com.example.util.ClockFormat.format(t, use24)
-    val cellW = if (use24) 64.dp else 84.dp
+    val textScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val cellW = (if (use24) 64.dp else 84.dp) * textScale
+    val dayW = 52.dp * textScale
 
     LaunchedEffect(uiState.selectedMonth) {
         monthTabListState.animateScrollToItem((uiState.selectedMonth - 1).coerceAtLeast(0))
@@ -153,6 +155,7 @@ fun MonthScheduleScreen(
                     )
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.primary,
@@ -197,7 +200,7 @@ fun MonthScheduleScreen(
                         .padding(vertical = 12.dp, horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TableHeaderCell("اليوم", width = 52.dp)
+                    TableHeaderCell("اليوم", width = dayW)
                     TableHeaderCell("الفجر", width = cellW)
                     TableHeaderCell("الشروق", width = cellW)
                     TableHeaderCell("الظهر", width = cellW)
@@ -243,7 +246,7 @@ fun MonthScheduleScreen(
                         ) {
                             TableCell(
                                 text = "${day.day}${if (isToday) " ★" else ""}",
-                                width = 52.dp,
+                                width = dayW,
                                 isHighlight = isToday || isSelected,
                                 isBold = true
                             )
@@ -279,6 +282,8 @@ private fun TableHeaderCell(text: String, width: androidx.compose.ui.unit.Dp) {
     Text(
         text = text,
         modifier = Modifier.width(width),
+        maxLines = 1,
+        softWrap = false,
         style = MaterialTheme.typography.bodyMedium.copy(
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onPrimary
@@ -298,6 +303,8 @@ private fun TableCell(
     Text(
         text = text,
         modifier = Modifier.width(width),
+        maxLines = 1,
+        softWrap = false,
         style = MaterialTheme.typography.bodyMedium.copy(
             fontWeight = if (isBold || isHighlight) FontWeight.Bold else FontWeight.Normal,
             fontSize = 13.sp,

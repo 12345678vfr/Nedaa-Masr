@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -149,20 +150,20 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(290.dp)
+                    .heightIn(min = 290.dp)
             ) {
                 // Background Illustration
                 Image(
                     painter = painterResource(id = R.drawable.luxor_prayer_hero_1790913562140),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.matchParentSize()
                 )
 
                 // Dark atmospheric gradient overlay
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .matchParentSize()
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
@@ -177,9 +178,10 @@ fun HomeScreen(
                 // Content inside Hero
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
+                        .heightIn(min = 290.dp)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
                 ) {
                     // Header Bar inside Hero: app name on one side, city selector on the other
                     Row(
@@ -209,6 +211,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier
+                                .weight(1f, fill = false)
                                 .testTag("city_selector_btn")
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Color(0x33FFFFFF))
@@ -223,6 +226,9 @@ fun HomeScreen(
                             )
                             Text(
                                 text = uiState.selectedCity.name,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -346,6 +352,7 @@ fun HomeScreen(
                     ) {
                         Text(
                             text = "${uiState.dayOfWeekArabic}، ${uiState.gregorianDateArabic}",
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 color = Color(0xEEFFFFFF),
                                 fontWeight = FontWeight.SemiBold
@@ -353,6 +360,8 @@ fun HomeScreen(
                         )
                         Text(
                             text = uiState.hijriDateArabic,
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.End,
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 color = MaterialTheme.colorScheme.secondary,
                                 fontWeight = FontWeight.Bold
@@ -492,6 +501,7 @@ fun HomeScreen(
                 ) {
                     Text(
                         text = "مواقيت شهر $monthLabel - يوم ${uiState.selectedDay}",
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -514,6 +524,8 @@ fun HomeScreen(
                         ) {
                             Text(
                                 text = "العودة لليوم",
+                                maxLines = 1,
+                                softWrap = false,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,

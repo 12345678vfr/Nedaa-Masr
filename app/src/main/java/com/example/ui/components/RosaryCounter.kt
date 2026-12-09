@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.R
 import java.util.Locale
@@ -291,7 +292,7 @@ fun RosaryCounterCard(
             if (done) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Default.Check, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                    Text("تم بحمد الله", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
+                    Text("تم بحمد الله", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1)
                 }
             } else {
                 Text("اضغط للعد", fontSize = 12.sp, color = ink.copy(alpha = 0.7f))
@@ -315,7 +316,7 @@ fun RosaryCounterCard(
                     style = TextStyle(
                         fontFamily = DigitalFont,
                         fontWeight = FontWeight.Bold,
-                        fontSize = if (digits.length > 3) 29.sp else 44.sp,
+                        fontSize = with(LocalDensity.current) { (if (digits.length > 3) 29.dp else 44.dp).toSp() },
                         color = if (done) ink.copy(alpha = 0.55f) else ink
                     )
                 )

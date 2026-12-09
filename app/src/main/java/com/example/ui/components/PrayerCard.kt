@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.AdjustedPrayerItem
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PrayerCard(
     item: AdjustedPrayerItem,
@@ -88,6 +91,7 @@ fun PrayerCard(
         ) {
             // Right side (in RTL): Icon & Prayer Name
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -122,9 +126,9 @@ fun PrayerCard(
                     )
                 }
 
-                Column {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                Column(modifier = Modifier.weight(1f)) {
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
@@ -150,6 +154,8 @@ fun PrayerCard(
                                     color = MaterialTheme.colorScheme.onPrimary,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
                             }
@@ -200,7 +206,9 @@ fun PrayerCard(
                 }
             }
 
-            // Left side (in RTL): Prayer Time
+            Spacer(modifier = Modifier.width(10.dp))
+
+            // Left side (in RTL): Prayer Time. Never wraps; the name column gives way instead.
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = com.example.util.ClockFormat.format(item.adjustedTime, use24HourClock),
@@ -208,6 +216,8 @@ fun PrayerCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ),
+                    maxLines = 1,
+                    softWrap = false,
                     color = when {
                         isNext -> MaterialTheme.colorScheme.primary
                         isPassed -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -217,6 +227,8 @@ fun PrayerCard(
                 Text(
                     text = com.example.util.ClockFormat.format(item.adjustedTime, !use24HourClock),
                     style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    softWrap = false,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
             }

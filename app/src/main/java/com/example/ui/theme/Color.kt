@@ -82,7 +82,24 @@ val OliveBackgroundDark = Color(0xFF0E140B)
 val OliveSurfaceDark = Color(0xFF161E12)
 val OliveSurfaceVariantDark = Color(0xFF222C1D)
 
+/**
+ * Material fills every colour we do not set with its baseline purple and pink.
+ * Derive the secondary/tertiary containers from the chosen palette instead.
+ */
 fun getThemeColorScheme(palette: AppThemePalette, isDark: Boolean): ColorScheme {
+    val base = baseThemeColorScheme(palette, isDark)
+    return base.copy(
+        secondaryContainer = base.primaryContainer,
+        onSecondaryContainer = base.onPrimaryContainer,
+        tertiary = base.secondary,
+        onTertiary = base.onPrimary,
+        tertiaryContainer = base.primaryContainer,
+        onTertiaryContainer = base.onPrimaryContainer,
+        inversePrimary = base.primary
+    )
+}
+
+private fun baseThemeColorScheme(palette: AppThemePalette, isDark: Boolean): ColorScheme {
     return if (isDark) {
         when (palette) {
             AppThemePalette.EMERALD -> darkColorScheme(

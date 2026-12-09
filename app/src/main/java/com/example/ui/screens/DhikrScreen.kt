@@ -203,7 +203,9 @@ fun DhikrScreen(city: City, modifier: Modifier = Modifier) {
                             Text(
                                 text = tab.title,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 13.sp
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
                     },
@@ -329,7 +331,7 @@ private fun AzkarListView(
                         ) {
                             Icon(imageVector = Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("إعادة الضبط", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("إعادة الضبط", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
                     }
 
@@ -341,6 +343,7 @@ private fun AzkarListView(
                         ) {
                             Text(
                                 text = "تم إنجاز: $completedCount من أصل ${items.size} ذكراً",
+                                modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -434,8 +437,10 @@ private fun DhikrCountdownCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
@@ -448,6 +453,8 @@ private fun DhikrCountdownCard(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             ),
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -599,6 +606,7 @@ private fun TasbeehAndQiblaView(
                             )
                             Text(
                                 text = "اتجاه القبلة في ${city.name}",
+                                modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -743,6 +751,7 @@ private fun TasbeehAndQiblaView(
                     ) {
                         Text(
                             text = "المجموع الكلي: $totalCount",
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -763,7 +772,7 @@ private fun TasbeehAndQiblaView(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("تصفير العداد", fontSize = 12.sp)
+                            Text("تصفير العداد", fontSize = 12.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }

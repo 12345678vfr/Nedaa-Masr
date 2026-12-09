@@ -234,6 +234,7 @@ fun SettingsScreen(
                             )
                             Text(
                                 text = "إذن المنبّهات الدقيقة مطلوب",
+                            modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.error
@@ -297,6 +298,7 @@ fun SettingsScreen(
                             )
                             Text(
                                 text = "إذن الإشعارات مطلوب",
+                            modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.error
@@ -350,6 +352,7 @@ fun SettingsScreen(
                             )
                             Text(
                                 text = "ضمان دقة الأذان في الخلفية",
+                            modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -410,6 +413,7 @@ fun SettingsScreen(
                         )
                         Text(
                             text = "مظهر وثيم التطبيق (ألوان هادئة للعين)",
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold
                             )
@@ -454,6 +458,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
+                                modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
@@ -517,6 +522,7 @@ fun SettingsScreen(
                         )
                         Text(
                             text = "صوت التنبيه والأذان",
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold
                             )
@@ -541,14 +547,17 @@ fun SettingsScreen(
                             selected = isTakbeerSelected,
                             onClick = { onSetSoundType(com.example.data.model.SoundConfig.SOUND_TYPE_TAKBEER) }
                         )
-                        Column(modifier = Modifier.padding(start = 6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.padding(start = 6.dp).weight(1f)) {
+                            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                            androidx.compose.foundation.layout.FlowRow(
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
                                 Text(
                                     text = "تكبير فقط (الافتراضي)",
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
                                     color = MaterialTheme.colorScheme.primaryContainer
@@ -560,6 +569,8 @@ fun SettingsScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
                                         ),
+                                        maxLines = 1,
+                                        softWrap = false,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
@@ -586,7 +597,7 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(selected = selected, onClick = { onSetSoundType(sound.id) })
-                            Column(modifier = Modifier.padding(start = 6.dp)) {
+                            Column(modifier = Modifier.padding(start = 6.dp).weight(1f)) {
                                 Text(
                                     text = sound.title,
                                     fontWeight = FontWeight.Bold,
@@ -621,7 +632,7 @@ fun SettingsScreen(
                                 audioPickerLauncher.launch("audio/*")
                             }
                         )
-                        Column(modifier = Modifier.padding(start = 6.dp)) {
+                        Column(modifier = Modifier.padding(start = 6.dp).weight(1f)) {
                             Text(
                                 text = "اختيار ملف صوتي من الهاتف",
                                 fontWeight = FontWeight.Bold,
@@ -785,6 +796,7 @@ fun SettingsScreen(
                         )
                         Text(
                             text = "ودجت الشاشة الرئيسية (Home Screen Widget)",
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold
                             )
@@ -829,6 +841,7 @@ fun SettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
+                                    modifier = Modifier.weight(1f),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
@@ -842,13 +855,17 @@ fun SettingsScreen(
                                         text = "نداء • ${uiState.selectedCity.name}",
                                         color = Color(0xFFE5B869),
                                         fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                                 Text(
                                     text = "${uiState.selectedDay} ${com.example.util.PrayerDateUtils.getArabicMonthName(uiState.selectedMonth)}",
                                     color = Color(0xFF94A3B8),
-                                    fontSize = 11.sp
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
 
@@ -899,6 +916,7 @@ fun SettingsScreen(
                                 ) {
                                     Text(
                                         text = "باقي للأذان:",
+                                        modifier = Modifier.weight(1f),
                                         color = Color(0xFF80B3A2),
                                         fontSize = 11.sp
                                     )
@@ -936,6 +954,7 @@ fun SettingsScreen(
                                 ) {
                                     Text(
                                         text = if (isIqamaActive) "⏳ باقي للإقامة:" else "موعد الإقامة:",
+                                        modifier = Modifier.weight(1f),
                                         color = if (isIqamaActive) Color.White else Color(0xFF80B3A2),
                                         fontSize = 11.sp,
                                         fontWeight = if (isIqamaActive) FontWeight.Bold else FontWeight.Normal
@@ -957,7 +976,9 @@ fun SettingsScreen(
                                         text = iqamaText,
                                         color = if (isIqamaActive) Color.White else Color(0xFFE5B869),
                                         fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
@@ -1100,6 +1121,7 @@ private fun PrayerAlertConfigCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -1123,7 +1145,7 @@ private fun PrayerAlertConfigCard(
                         )
                     }
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "صلاة ${prayer.arabicName}",
                             style = MaterialTheme.typography.titleMedium.copy(
@@ -1190,6 +1212,8 @@ private fun PrayerAlertConfigCard(
                             ) {
                                 Text(
                                     text = label,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     fontSize = 13.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                     color = if (isSelected) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurface
