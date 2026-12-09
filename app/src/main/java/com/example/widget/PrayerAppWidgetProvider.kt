@@ -354,7 +354,7 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_ramadan, View.VISIBLE)
                 views.setTextViewText(
                     R.id.widget_ramadan,
-                    listOfNotNull(ramadan.headline, ramadan.monthsLine).joinToString("\n")
+                    listOfNotNull(ramadan.headline, ramadan.monthsLine, ramadan.startDate).joinToString("\n")
                 )
             }
             views.setTextViewText(R.id.widget_prayer_label, prayerLabel)

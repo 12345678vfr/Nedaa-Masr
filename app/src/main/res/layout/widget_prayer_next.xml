@@ -322,7 +322,7 @@
         android:text=""
         android:textColor="#80B3A2"
         android:textSize="10sp"
-        android:maxLines="2"
+        android:maxLines="3"
         android:ellipsize="end"
         android:includeFontPadding="false" />
 

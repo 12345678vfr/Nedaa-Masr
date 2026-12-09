@@ -48,6 +48,14 @@ fun RamadanCard(info: RamadanInfo, modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
+                if (info.startDate != null) {
+                    Text(
+                        text = info.startDate,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
                 if (info.monthsLine != null) {
                     Text(
                         text = info.monthsLine,

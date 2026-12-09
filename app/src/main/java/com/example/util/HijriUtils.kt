@@ -12,6 +12,8 @@ data class RamadanInfo(
     val headline: String,
     /** The same distance in months and days, e.g. "أي ما يعادل: شهران ويوم". Null when under a month. */
     val monthsLine: String?,
+    /** When Ramadan begins, e.g. "يبدأ رمضان يوم الإثنين 8 فبراير 2027 م". */
+    val startDate: String? = null,
     val inRamadan: Boolean
 )
 
@@ -109,8 +111,15 @@ object HijriUtils {
         return RamadanInfo(
             headline = "متبقي على رمضان: " + countText(days, "يوم واحد", "يومان", "أيام", "يومًا"),
             monthsLine = monthsAndDays(start, target),
+            startDate = startDateText(target, offsetDays),
             inRamadan = false
         )
+    }
+
+    private fun startDateText(target: Calendar, offsetDays: Int): String {
+        // With the user's correction the month arrives that many days earlier (or later)
+        val real = shifted(target, -offsetDays)
+        return "يبدأ رمضان يوم " + PrayerDateUtils.getDayOfWeekArabic(real) + " " + PrayerDateUtils.getGregorianDateArabic(real)
     }
 
     private fun monthsAndDays(start: Calendar, target: Calendar): String? {

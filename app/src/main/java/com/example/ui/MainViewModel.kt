@@ -66,6 +66,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val preferences = PrayerPreferences(application)
     private val scheduler = PrayerAlarmScheduler(application)
 
+    // Must be declared before init{}: the first countdown update runs inside it
+    private var lastDateKey = ""
+
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
@@ -124,8 +127,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-
-    private var lastDateKey = ""
 
     /** Dates and the Ramadan counter change at midnight, so refresh them when the day changes. */
     private fun refreshDatesIfDayChanged(now: Calendar) {

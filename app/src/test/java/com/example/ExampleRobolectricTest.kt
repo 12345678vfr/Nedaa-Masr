@@ -333,4 +333,15 @@ class ExampleRobolectricTest {
         val nonNullUpdated = requireNotNull(updatedMaghrib)
         assertEquals(true, nonNullUpdated.triggerAtMs > nonNullMaghrib.triggerAtMs + 12 * 3600_000L)
     }
+
+    @Test
+    fun `main view model starts without crashing and knows when Ramadan begins`() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val vm = com.example.ui.MainViewModel(app)
+        val state = vm.uiState.value
+        org.junit.Assert.assertTrue(state.hijriDateArabic.isNotEmpty())
+        val ramadan = state.ramadan
+        org.junit.Assert.assertNotNull(ramadan)
+        org.junit.Assert.assertTrue(ramadan!!.inRamadan || ramadan.startDate!!.startsWith("يبدأ رمضان يوم"))
+    }
 }
