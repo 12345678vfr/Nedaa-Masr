@@ -52,6 +52,13 @@ class PrayerPreferences(context: Context) {
             prefs.edit().putBoolean(KEY_CLOCK_24H, value).apply()
         }
 
+    /** Days to add to the calculated Hijri date (-1, 0 or 1) when the official announcement differs. */
+    var hijriOffsetDays: Int
+        get() = prefs.getInt(KEY_HIJRI_OFFSET, 0).coerceIn(-1, 1)
+        set(value) {
+            prefs.edit().putInt(KEY_HIJRI_OFFSET, value.coerceIn(-1, 1)).apply()
+        }
+
     /** Multiplier applied to every text size in the app. */
     var fontScale: Float
         get() = prefs.getFloat(KEY_FONT_SCALE, 1.0f)
@@ -148,6 +155,7 @@ class PrayerPreferences(context: Context) {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_CLOCK_24H = "clock_24h"
         private const val KEY_FONT_SCALE = "font_scale"
+        private const val KEY_HIJRI_OFFSET = "hijri_offset_days"
         private const val KEY_APP_FONT = "app_font"
         private const val KEY_SILENCE_ENABLED = "silence_enabled"
         private const val KEY_SILENCE_MINUTES = "silence_minutes"

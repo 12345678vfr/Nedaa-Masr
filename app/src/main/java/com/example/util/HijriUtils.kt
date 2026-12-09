@@ -26,7 +26,18 @@ object HijriUtils {
 
     private const val RAMADAN = 9
 
-    fun hijriOf(calendar: Calendar): HijriDate? = try {
+    /** The same day moved by [days] (the user's correction of the Hijri date). */
+    private fun shifted(calendar: Calendar, days: Int): Calendar =
+        if (days == 0) calendar else (calendar.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, days) }
+
+    fun hijriOf(calendar: Calendar, offsetDays: Int = 0): HijriDate? = try {
+        val day = shifted(calendar, offsetDays)
+        hijriAt(day)
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun hijriAt(calendar: Calendar): HijriDate? = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val date = HijrahChronology.INSTANCE.date(
                 LocalDate.of(
@@ -84,14 +95,15 @@ object HijriUtils {
 
     fun format(date: HijriDate): String = "${date.day} ${monthNames[date.month - 1]} ${date.year} هـ"
 
-    fun ramadanInfo(today: Calendar = Calendar.getInstance()): RamadanInfo? {
-        val hijri = hijriOf(today) ?: return null
+    fun ramadanInfo(today: Calendar = Calendar.getInstance(), offsetDays: Int = 0): RamadanInfo? {
+        val moved = shifted(today, offsetDays)
+        val hijri = hijriAt(moved) ?: return null
         if (hijri.month == RAMADAN) {
             return RamadanInfo("نحن في رمضان — اليوم ${hijri.day} من الشهر الكريم", null, true)
         }
         val targetYear = if (hijri.month < RAMADAN) hijri.year else hijri.year + 1
         val target = gregorianOf(targetYear, RAMADAN, 1) ?: return null
-        val start = midnight(today)
+        val start = midnight(moved)
         val days = daysBetween(start, target)
         if (days <= 0) return null
         return RamadanInfo(

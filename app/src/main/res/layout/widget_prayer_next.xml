@@ -11,7 +11,7 @@
     android:paddingBottom="7dp"
     android:layoutDirection="rtl"
     android:textDirection="rtl"
-    android:gravity="center_vertical">
+    android:gravity="top">
 
     <!-- Top Header Bar: App Icon & Name (Right) | Date (Left) -->
     <RelativeLayout
@@ -78,6 +78,13 @@
         android:ellipsize="end"
         android:includeFontPadding="false" />
 
+    <!-- Flexible gap: absorbs extra height so the widget never shows empty bands -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:importantForAccessibility="no" />
+
     <!-- Subtitle: "الصلاة القادمة" / "صلاة الغد" / "🕌 جارية الآن" (Right Aligned) -->
     <TextView
         android:id="@+id/widget_prayer_label"
@@ -133,6 +140,13 @@
             android:includeFontPadding="false" />
 
     </RelativeLayout>
+
+    <!-- Flexible gap: absorbs extra height so the widget never shows empty bands -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:importantForAccessibility="no" />
 
     <!-- Row 1: Adhan Countdown Pill (Time on Left, Title on Right) -->
     <RelativeLayout
@@ -290,6 +304,13 @@
             android:includeFontPadding="false" />
 
     </RelativeLayout>
+
+    <!-- Flexible gap: absorbs extra height so the widget never shows empty bands -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:importantForAccessibility="no" />
 
     <!-- Time left until Ramadan -->
     <TextView

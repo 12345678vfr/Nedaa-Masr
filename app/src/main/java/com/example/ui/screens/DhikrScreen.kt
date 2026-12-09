@@ -371,12 +371,14 @@ private fun AzkarListView(
         }
 
         // List of Dhikr items with interactive countdown counters
-        items(items, key = { it.id }) { dhikr ->
+        items(items.size, key = { items[it].id }) { index ->
+            val dhikr = items[index]
             val remaining = remainingCounts[dhikr.id] ?: dhikr.targetCount
             val isDone = remaining == 0
 
             DhikrCountdownCard(
                 dhikr = dhikr,
+                position = index + 1,
                 remaining = remaining,
                 isDone = isDone,
                 onTap = { onDecrement(dhikr) },
@@ -389,6 +391,7 @@ private fun AzkarListView(
 @Composable
 private fun DhikrCountdownCard(
     dhikr: DhikrItem,
+    position: Int,
     remaining: Int,
     isDone: Boolean,
     onTap: () -> Unit,
@@ -536,75 +539,14 @@ private fun DhikrCountdownCard(
                 }
             }
 
-            // Interactive Countdown Action Button
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (isDone) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .testTag("dhikr_completed_${dhikr.id}")
-                            .defaultMinSize(minHeight = 42.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "تم بحمد الله ✓",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
-                        }
-                    }
-                } else {
-                    Button(
-                        onClick = onTap,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-                        modifier = Modifier
-                            .testTag("dhikr_count_btn_${dhikr.id}")
-                            .defaultMinSize(minHeight = 44.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.TouchApp,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "متبقي: $remaining",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp
-                            )
-                            Text(
-                                text = "(اضغط للعد)",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                }
-            }
+            // Rosary counter: the current bead moves with every tap
+            com.example.ui.components.RosaryCounterCard(
+                limit = dhikr.targetCount,
+                remaining = remaining,
+                position = position,
+                onClick = onTap,
+                modifier = Modifier.testTag("dhikr_count_btn_${dhikr.id}")
+            )
         }
     }
 }

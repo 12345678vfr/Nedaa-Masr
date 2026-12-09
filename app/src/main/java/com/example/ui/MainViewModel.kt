@@ -41,6 +41,7 @@ data class MainUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val use24HourClock: Boolean = false,
     val fontScale: Float = 1.0f,
+    val hijriOffsetDays: Int = 0,
     val appFont: AppFont = AppFont.SYSTEM,
     val silence: SilenceSettings = SilenceSettings(),
     val ramadan: com.example.util.RamadanInfo? = null,
@@ -97,15 +98,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 themeMode = preferences.themeMode,
                 use24HourClock = preferences.use24HourClock,
                 fontScale = preferences.fontScale,
+                hijriOffsetDays = preferences.hijriOffsetDays,
                 appFont = preferences.appFont,
                 silence = preferences.silenceSettings,
-                ramadan = com.example.util.HijriUtils.ramadanInfo(now),
+                ramadan = com.example.util.HijriUtils.ramadanInfo(now, preferences.hijriOffsetDays),
                 allMonthDays = allDays,
                 alarmConfigs = initialAlarmConfigs,
                 soundConfig = initialSound,
                 dayOfWeekArabic = PrayerDateUtils.getDayOfWeekArabic(now),
                 gregorianDateArabic = PrayerDateUtils.getGregorianDateArabic(now),
-                hijriDateArabic = PrayerDateUtils.getHijriDateArabic(now)
+                hijriDateArabic = PrayerDateUtils.getHijriDateArabic(now, preferences.hijriOffsetDays)
             )
         }
 
@@ -136,8 +138,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 dayOfWeekArabic = PrayerDateUtils.getDayOfWeekArabic(now),
                 gregorianDateArabic = PrayerDateUtils.getGregorianDateArabic(now),
-                hijriDateArabic = PrayerDateUtils.getHijriDateArabic(now),
-                ramadan = com.example.util.HijriUtils.ramadanInfo(now)
+                hijriDateArabic = PrayerDateUtils.getHijriDateArabic(now, preferences.hijriOffsetDays),
+                ramadan = com.example.util.HijriUtils.ramadanInfo(now, preferences.hijriOffsetDays)
             )
         }
     }
@@ -295,6 +297,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setUse24HourClock(use24: Boolean) {
         preferences.use24HourClock = use24
         _uiState.update { it.copy(use24HourClock = use24) }
+        com.example.widget.PrayerAppWidgetProvider.updateAllWidgets(getApplication())
+    }
+
+    fun setHijriOffsetDays(days: Int) {
+        preferences.hijriOffsetDays = days
+        val now = Calendar.getInstance()
+        _uiState.update {
+            it.copy(
+                hijriOffsetDays = preferences.hijriOffsetDays,
+                hijriDateArabic = PrayerDateUtils.getHijriDateArabic(now, preferences.hijriOffsetDays),
+                ramadan = com.example.util.HijriUtils.ramadanInfo(now, preferences.hijriOffsetDays)
+            )
+        }
         com.example.widget.PrayerAppWidgetProvider.updateAllWidgets(getApplication())
     }
 

@@ -308,6 +308,7 @@ fun LuxorPrayerApp(
                                 viewModel.setThemeMode(mode)
                             },
                             onUse24HourClockChange = viewModel::setUse24HourClock,
+                            onHijriOffsetChange = viewModel::setHijriOffsetDays,
                             onFontScaleChange = viewModel::setFontScale,
                             onAppFontChange = viewModel::setAppFont,
                             onSilenceChange = viewModel::setSilenceSettings,

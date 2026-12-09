@@ -344,10 +344,10 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_date_chip, dateChipText)
 
             // Hijri date and the time left until Ramadan
-            val hijriText = HijriUtils.hijriOf(now)?.let { HijriUtils.format(it) } ?: ""
+            val hijriText = HijriUtils.hijriOf(now, preferences.hijriOffsetDays)?.let { HijriUtils.format(it) } ?: ""
             views.setTextViewText(R.id.widget_hijri, hijriText)
             views.setViewVisibility(R.id.widget_hijri, if (hijriText.isEmpty()) View.GONE else View.VISIBLE)
-            val ramadan = HijriUtils.ramadanInfo(now)
+            val ramadan = HijriUtils.ramadanInfo(now, preferences.hijriOffsetDays)
             if (ramadan == null) {
                 views.setViewVisibility(R.id.widget_ramadan, View.GONE)
             } else {

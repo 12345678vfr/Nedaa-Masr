@@ -30,6 +30,8 @@ fun DisplaySettingsCard(
     use24HourClock: Boolean,
     fontScale: Float,
     appFont: AppFont,
+    hijriOffsetDays: Int = 0,
+    onHijriOffsetChange: (Int) -> Unit = {},
     onUse24HourClockChange: (Boolean) -> Unit,
     onFontScaleChange: (Float) -> Unit,
     onAppFontChange: (AppFont) -> Unit,
@@ -58,6 +60,23 @@ fun DisplaySettingsCard(
                 onSelect = onUse24HourClockChange,
                 tagPrefix = "clock",
                 tagOf = { if (it) "24h" else "12h" }
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+
+            SectionLabel("تصحيح التاريخ الهجري")
+            ChoiceChips(
+                options = listOf(-1, 0, 1),
+                isSelected = { it == hijriOffsetDays },
+                label = { when (it) { -1 -> "يوم أقل"; 1 -> "يوم أكثر"; else -> "كما هو" } },
+                onSelect = onHijriOffsetChange,
+                tagPrefix = "hijri_offset",
+                tagOf = { it.toString() }
+            )
+            Text(
+                text = "التاريخ محسوب مسبقًا وقد يخالف إعلان دار الإفتاء المصرية بيوم في بعض الشهور. إن حدث ذلك صحّحه من هنا.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)

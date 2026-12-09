@@ -49,8 +49,8 @@ object PrayerDateUtils {
         return "$day $monthName $year م"
     }
 
-    fun getHijriDateArabic(calendar: Calendar = Calendar.getInstance()): String =
-        HijriUtils.hijriOf(calendar)?.let { HijriUtils.format(it) } ?: ""
+    fun getHijriDateArabic(calendar: Calendar = Calendar.getInstance(), offsetDays: Int = 0): String =
+        HijriUtils.hijriOf(calendar, offsetDays)?.let { HijriUtils.format(it) } ?: ""
 
     fun formatSecondsToCountdown(seconds: Long): String {
         if (seconds <= 0) return "00:00:00"

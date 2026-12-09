@@ -95,6 +95,7 @@ fun SettingsScreen(
     onThemePaletteChange: (AppThemePalette) -> Unit,
     onThemeModeChange: (com.example.data.model.ThemeMode) -> Unit = {},
     onUse24HourClockChange: (Boolean) -> Unit = {},
+    onHijriOffsetChange: (Int) -> Unit = {},
     onFontScaleChange: (Float) -> Unit = {},
     onAppFontChange: (com.example.data.model.AppFont) -> Unit = {},
     onSilenceChange: (com.example.data.model.SilenceSettings) -> Unit = {},
@@ -724,6 +725,8 @@ fun SettingsScreen(
                 use24HourClock = uiState.use24HourClock,
                 fontScale = uiState.fontScale,
                 appFont = uiState.appFont,
+                hijriOffsetDays = uiState.hijriOffsetDays,
+                onHijriOffsetChange = onHijriOffsetChange,
                 onUse24HourClockChange = onUse24HourClockChange,
                 onFontScaleChange = onFontScaleChange,
                 onAppFontChange = onAppFontChange
