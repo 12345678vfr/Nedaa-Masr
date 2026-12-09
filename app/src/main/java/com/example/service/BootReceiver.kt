@@ -14,6 +14,7 @@ class BootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_TIMEZONE_CHANGED ||
             action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
         ) {
+            PrayerSilence.recover(context)
             PrayerAlarmScheduler(context).scheduleAllPrayers()
             com.example.widget.PrayerAppWidgetProvider.updateAllWidgets(context)
         }

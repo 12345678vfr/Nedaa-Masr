@@ -17,6 +17,7 @@ class AdhanPlaybackService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP_ADHAN) {
             AudioPlayerHelper.stopSound()
+            PrayerSilence.onAdhanFinished(applicationContext)
             stopForegroundCompat()
             // Also covers the fallback notification, which is not tied to this service
             (getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
@@ -44,6 +45,7 @@ class AdhanPlaybackService : Service() {
 
         val preferences = PrayerPreferences(applicationContext)
         AudioPlayerHelper.playSound(applicationContext, preferences.soundConfig) {
+            PrayerSilence.onAdhanFinished(applicationContext)
             stopForegroundCompat()
             stopSelf()
         }

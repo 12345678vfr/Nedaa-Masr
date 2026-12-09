@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.AdjustedPrayerItem
+import com.example.data.model.AppFont
 import com.example.data.model.AppThemePalette
+import com.example.data.model.SilenceSettings
 import com.example.data.model.ThemeMode
 import com.example.data.model.City
 import com.example.data.model.IqamaState
@@ -37,6 +39,11 @@ data class MainUiState(
     val timeMode: TimeMode = TimeMode.AUTO,
     val appPalette: AppThemePalette = AppThemePalette.EMERALD,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val use24HourClock: Boolean = false,
+    val fontScale: Float = 1.0f,
+    val appFont: AppFont = AppFont.SYSTEM,
+    val silence: SilenceSettings = SilenceSettings(),
+    val ramadan: com.example.util.RamadanInfo? = null,
     val dayPrayers: List<AdjustedPrayerItem> = emptyList(),
     val nextPrayer: AdjustedPrayerItem? = null,
     val iqamaState: IqamaState? = null,
@@ -88,6 +95,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 timeMode = initialTimeMode,
                 appPalette = initialPalette,
                 themeMode = preferences.themeMode,
+                use24HourClock = preferences.use24HourClock,
+                fontScale = preferences.fontScale,
+                appFont = preferences.appFont,
+                silence = preferences.silenceSettings,
+                ramadan = com.example.util.HijriUtils.ramadanInfo(now),
                 allMonthDays = allDays,
                 alarmConfigs = initialAlarmConfigs,
                 soundConfig = initialSound,
@@ -111,8 +123,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var lastDateKey = ""
+
+    /** Dates and the Ramadan counter change at midnight, so refresh them when the day changes. */
+    private fun refreshDatesIfDayChanged(now: Calendar) {
+        val key = "${now.get(Calendar.YEAR)}-${now.get(Calendar.DAY_OF_YEAR)}"
+        if (key == lastDateKey) return
+        val first = lastDateKey.isEmpty()
+        lastDateKey = key
+        if (first) return // the initial values were just set in init
+        _uiState.update {
+            it.copy(
+                dayOfWeekArabic = PrayerDateUtils.getDayOfWeekArabic(now),
+                gregorianDateArabic = PrayerDateUtils.getGregorianDateArabic(now),
+                hijriDateArabic = PrayerDateUtils.getHijriDateArabic(now),
+                ramadan = com.example.util.HijriUtils.ramadanInfo(now)
+            )
+        }
+    }
+
     private fun updateCountdown() {
         val now = Calendar.getInstance()
+        refreshDatesIfDayChanged(now)
         val currentHour = now.get(Calendar.HOUR_OF_DAY)
         val currentMinute = now.get(Calendar.MINUTE)
         val currentSecond = now.get(Calendar.SECOND)
@@ -258,6 +290,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setThemeMode(mode: ThemeMode) {
         preferences.themeMode = mode
         _uiState.update { it.copy(themeMode = mode) }
+    }
+
+    fun setUse24HourClock(use24: Boolean) {
+        preferences.use24HourClock = use24
+        _uiState.update { it.copy(use24HourClock = use24) }
+        com.example.widget.PrayerAppWidgetProvider.updateAllWidgets(getApplication())
+    }
+
+    fun setFontScale(scale: Float) {
+        preferences.fontScale = scale
+        _uiState.update { it.copy(fontScale = scale) }
+    }
+
+    fun setAppFont(font: AppFont) {
+        preferences.appFont = font
+        _uiState.update { it.copy(appFont = font) }
+    }
+
+    fun setSilenceSettings(settings: SilenceSettings) {
+        preferences.silenceSettings = settings
+        _uiState.update { it.copy(silence = settings) }
+        // Turning it off also gives the ringer back at once
+        if (!settings.enabled) com.example.service.PrayerSilence.cancelAll(getApplication())
     }
 
     fun setAppPalette(palette: AppThemePalette) {

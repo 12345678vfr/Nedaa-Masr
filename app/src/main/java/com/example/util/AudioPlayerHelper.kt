@@ -6,6 +6,7 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.PowerManager
 import com.example.R
+import com.example.data.model.BuiltInSounds
 import com.example.data.model.SoundConfig
 
 object AudioPlayerHelper {
@@ -43,6 +44,7 @@ object AudioPlayerHelper {
     fun playSound(context: Context, soundConfig: SoundConfig, onComplete: () -> Unit = {}) {
         stopSound()
         acquireWakeLock(context)
+        val bundledRes = BuiltInSounds.rawResFor(soundConfig.soundType)
 
         try {
             val player = if (soundConfig.isCustom && !soundConfig.customUriString.isNullOrEmpty()) {
@@ -58,8 +60,8 @@ object AudioPlayerHelper {
                     setDataSource(context, uri)
                     prepare()
                 }
-            } else if (soundConfig.soundType == SoundConfig.SOUND_TYPE_MADINAH) {
-                MediaPlayer.create(context, R.raw.adhan_madinah)?.apply {
+            } else if (bundledRes != null) {
+                MediaPlayer.create(context, bundledRes)?.apply {
                     setAudioAttributes(
                         AudioAttributes.Builder()
                             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)

@@ -84,6 +84,8 @@ import com.example.data.model.PrayerType
 import com.example.ui.MainUiState
 import com.example.ui.components.CityPickerDialog
 import com.example.ui.components.CitySettingCard
+import com.example.ui.components.DisplaySettingsCard
+import com.example.ui.components.SilenceSettingsCard
 import com.example.ui.components.ThemeModeSelector
 
 @Composable
@@ -92,6 +94,10 @@ fun SettingsScreen(
     onSelectCity: (String) -> Unit,
     onThemePaletteChange: (AppThemePalette) -> Unit,
     onThemeModeChange: (com.example.data.model.ThemeMode) -> Unit = {},
+    onUse24HourClockChange: (Boolean) -> Unit = {},
+    onFontScaleChange: (Float) -> Unit = {},
+    onAppFontChange: (com.example.data.model.AppFont) -> Unit = {},
+    onSilenceChange: (com.example.data.model.SilenceSettings) -> Unit = {},
     onAlarmConfigChange: (PrayerType, Boolean, Int) -> Unit,
     onSetCustomSound: (String, String?) -> Unit,
     onSetDefaultSound: () -> Unit,
@@ -519,8 +525,6 @@ fun SettingsScreen(
                     // Option 1: Takbeer only (User requested default)
                     val isTakbeerSelected = !uiState.soundConfig.isCustom &&
                             (uiState.soundConfig.soundType == com.example.data.model.SoundConfig.SOUND_TYPE_TAKBEER || uiState.soundConfig.soundType.isEmpty())
-                    val isMadinahSelected = !uiState.soundConfig.isCustom &&
-                            uiState.soundConfig.soundType == com.example.data.model.SoundConfig.SOUND_TYPE_MADINAH
 
                     Row(
                         modifier = Modifier
@@ -568,33 +572,34 @@ fun SettingsScreen(
                         }
                     }
 
-                    // Option 2: Madinah Adhan
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable {
-                                onSetSoundType(com.example.data.model.SoundConfig.SOUND_TYPE_MADINAH)
-                            }
-                            .padding(vertical = 6.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = isMadinahSelected,
-                            onClick = { onSetSoundType(com.example.data.model.SoundConfig.SOUND_TYPE_MADINAH) }
-                        )
-                        Column(modifier = Modifier.padding(start = 6.dp)) {
-                            Text(
-                                text = "أذان المدينة المنورة كاملًا",
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                text = "صوت أذان الحرم النبوي الشريف كاملًا بصوت خاشع ومدمج",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    // Bundled recordings: Madinah, Al-Naqshbandi, Abdel Basit, the last call
+                    com.example.data.model.BuiltInSounds.all.forEach { sound ->
+                        val selected = !uiState.soundConfig.isCustom && uiState.soundConfig.soundType == sound.id
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onSetSoundType(sound.id) }
+                                .padding(vertical = 6.dp, horizontal = 4.dp)
+                                .testTag("sound_option_${sound.id}"),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = selected, onClick = { onSetSoundType(sound.id) })
+                            Column(modifier = Modifier.padding(start = 6.dp)) {
+                                Text(
+                                    text = sound.title,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
-                            )
+                                if (sound.description.isNotEmpty()) {
+                                    Text(
+                                        text = sound.description,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -712,6 +717,21 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+
+        item {
+            DisplaySettingsCard(
+                use24HourClock = uiState.use24HourClock,
+                fontScale = uiState.fontScale,
+                appFont = uiState.appFont,
+                onUse24HourClockChange = onUse24HourClockChange,
+                onFontScaleChange = onFontScaleChange,
+                onAppFontChange = onAppFontChange
+            )
+        }
+
+        item {
+            SilenceSettingsCard(settings = uiState.silence, onChange = onSilenceChange)
         }
 
         // Section 4: Alert Settings for ONLY the 5 Obligatory Prayers
@@ -854,7 +874,7 @@ fun SettingsScreen(
 
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        text = uiState.nextPrayer?.adjustedTime ?: "--:--",
+                                        text = uiState.nextPrayer?.adjustedTime?.let { com.example.util.ClockFormat.format(it, uiState.use24HourClock) } ?: "--:--",
                                         color = Color.White,
                                         fontSize = 25.sp,
                                         fontWeight = FontWeight.Bold
@@ -925,7 +945,7 @@ fun SettingsScreen(
                                              val tot = next.hour24 * 60 + next.minute + next.type.iqamaMinutes
                                              val h = (tot / 60) % 24
                                              val m = tot % 60
-                                             String.format(java.util.Locale.US, "%02d:%02d (%d د)", h, m, next.type.iqamaMinutes)
+                                             com.example.util.ClockFormat.format(h, m, uiState.use24HourClock) + " (${next.type.iqamaMinutes} د)"
                                         } else {
                                             "--:--"
                                         }

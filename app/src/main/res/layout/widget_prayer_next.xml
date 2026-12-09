@@ -64,6 +64,20 @@
 
     </RelativeLayout>
 
+    <!-- Hijri date -->
+    <TextView
+        android:id="@+id/widget_hijri"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="right|center_vertical"
+        android:text=""
+        android:textColor="#E5B869"
+        android:textSize="10sp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:includeFontPadding="false" />
+
     <!-- Subtitle: "الصلاة القادمة" / "صلاة الغد" / "🕌 جارية الآن" (Right Aligned) -->
     <TextView
         android:id="@+id/widget_prayer_label"
@@ -95,7 +109,7 @@
             android:gravity="left|center_vertical"
             android:text="18:30"
             android:textColor="#FFFFFF"
-            android:textSize="25sp"
+            android:textSize="22sp"
             android:textStyle="bold"
             android:singleLine="true"
             android:includeFontPadding="false" />
@@ -276,6 +290,20 @@
             android:includeFontPadding="false" />
 
     </RelativeLayout>
+
+    <!-- Time left until Ramadan -->
+    <TextView
+        android:id="@+id/widget_ramadan"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:text=""
+        android:textColor="#80B3A2"
+        android:textSize="10sp"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:includeFontPadding="false" />
 
     <!-- Forced update notice: stays until the new version is installed; the prayer times above remain visible -->
     <RelativeLayout

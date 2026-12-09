@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
@@ -459,6 +460,35 @@ private fun DhikrCountdownCard(
                     }
                 }
 
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                IconButton(
+                    onClick = {
+                        val message = buildString {
+                            append(dhikr.text)
+                            if (dhikr.virtue.isNotEmpty()) append("\n\nالفضل: ").append(dhikr.virtue)
+                            if (dhikr.reference.isNotEmpty()) append("\n").append(dhikr.reference)
+                            append("\n\n— من تطبيق نداء")
+                        }
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, message)
+                        }
+                        try {
+                            context.startActivity(android.content.Intent.createChooser(send, "مشاركة الذكر"))
+                        } catch (e: Exception) {
+                            e.printStackTrace() // nothing on this phone can receive text
+                        }
+                    },
+                    modifier = Modifier.size(28.dp).testTag("dhikr_share_${dhikr.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = "مشاركة هذا الذكر",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
                 if (remaining < dhikr.targetCount) {
                     IconButton(
                         onClick = onReset,
@@ -471,6 +501,7 @@ private fun DhikrCountdownCard(
                             modifier = Modifier.size(16.dp)
                         )
                     }
+                }
                 }
             }
 

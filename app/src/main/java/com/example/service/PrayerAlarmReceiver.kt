@@ -39,6 +39,9 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
         PrayerAlarmDedup.markTriggered(context, prayerId, dayKey, offsetMinutes, scheduledTimeMillis, now)
 
+        // With "silence at the iqama", plan the quiet period now that we know the prayer time
+        PrayerSilence.onAdhanAlarm(context, prayerType, scheduledTimeMillis, offsetMinutes)
+
         // Start foreground service so Android/OEM battery managers do not suspend playback mid-Adhan
         val serviceIntent = Intent(context, AdhanPlaybackService::class.java).apply {
             putExtra(PrayerAlarmScheduler.EXTRA_PRAYER_NAME, prayerName)
@@ -52,6 +55,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             showFallbackNotification(context, prayerName, offsetMinutes)
             val preferences = PrayerPreferences(context)
             AudioPlayerHelper.playSound(context, preferences.soundConfig) {
+                PrayerSilence.onAdhanFinished(context)
                 (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
                     ?.cancel(AdhanPlaybackService.NOTIFICATION_ID)
             }

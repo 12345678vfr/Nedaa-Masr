@@ -43,7 +43,8 @@ import com.example.data.model.AdjustedPrayerItem
 @Composable
 fun PrayerCard(
     item: AdjustedPrayerItem,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    use24HourClock: Boolean = false
 ) {
     val isNext = item.isNext
     val isPassed = item.isPassed
@@ -202,7 +203,7 @@ fun PrayerCard(
             // Left side (in RTL): Prayer Time
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = item.formatted12h,
+                    text = com.example.util.ClockFormat.format(item.adjustedTime, use24HourClock),
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
@@ -214,7 +215,7 @@ fun PrayerCard(
                     }
                 )
                 Text(
-                    text = "24h: ${item.adjustedTime}",
+                    text = com.example.util.ClockFormat.format(item.adjustedTime, !use24HourClock),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )

@@ -49,46 +49,8 @@ object PrayerDateUtils {
         return "$day $monthName $year م"
     }
 
-    fun getHijriDateArabic(calendar: Calendar = Calendar.getInstance()): String {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                val localDate = LocalDate.of(
-                    calendar.get(Calendar.YEAR),
-                    calendar.get(Calendar.MONTH) + 1,
-                    calendar.get(Calendar.DAY_OF_MONTH)
-                )
-                val hijrahDate = HijrahChronology.INSTANCE.date(localDate)
-                val hDay = hijrahDate.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
-                val hMonth = hijrahDate.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
-                val hYear = hijrahDate.get(java.time.temporal.ChronoField.YEAR)
-
-                val hMonthName = when (hMonth) {
-                    1 -> "محرم"
-                    2 -> "صفر"
-                    3 -> "ربيع الأول"
-                    4 -> "ربيع الآخر"
-                    5 -> "جمادى الأولى"
-                    6 -> "جمادى الآخرة"
-                    7 -> "رجب"
-                    8 -> "شعبان"
-                    9 -> "رمضان"
-                    10 -> "شوال"
-                    11 -> "ذو القعدة"
-                    12 -> "ذو الحجة"
-                    else -> ""
-                }
-                "$hDay $hMonthName $hYear هـ"
-            } catch (e: Exception) {
-                fallbackHijri(calendar)
-            }
-        } else {
-            fallbackHijri(calendar)
-        }
-    }
-
-    private fun fallbackHijri(calendar: Calendar): String {
-        return "جمادى الأولى ١٤٤٨ هـ"
-    }
+    fun getHijriDateArabic(calendar: Calendar = Calendar.getInstance()): String =
+        HijriUtils.hijriOf(calendar)?.let { HijriUtils.format(it) } ?: ""
 
     fun formatSecondsToCountdown(seconds: Long): String {
         if (seconds <= 0) return "00:00:00"

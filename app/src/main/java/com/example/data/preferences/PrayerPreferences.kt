@@ -2,7 +2,10 @@ package com.example.data.preferences
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.data.model.AppFont
 import com.example.data.model.AppThemePalette
+import com.example.data.model.SilenceSettings
+import com.example.data.model.SilenceStart
 import com.example.data.model.ThemeMode
 import com.example.data.model.City
 import com.example.data.model.PrayerAlarmConfig
@@ -41,6 +44,60 @@ class PrayerPreferences(context: Context) {
         set(value) {
             prefs.edit().putString(KEY_THEME_MODE, value.id).apply()
         }
+
+    /** True = 17:05, false = 05:05 م. */
+    var use24HourClock: Boolean
+        get() = prefs.getBoolean(KEY_CLOCK_24H, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_CLOCK_24H, value).apply()
+        }
+
+    /** Multiplier applied to every text size in the app. */
+    var fontScale: Float
+        get() = prefs.getFloat(KEY_FONT_SCALE, 1.0f)
+        set(value) {
+            prefs.edit().putFloat(KEY_FONT_SCALE, value).apply()
+        }
+
+    var appFont: AppFont
+        get() = AppFont.fromId(prefs.getString(KEY_APP_FONT, null))
+        set(value) {
+            prefs.edit().putString(KEY_APP_FONT, value.id).apply()
+        }
+
+    var silenceSettings: SilenceSettings
+        get() = SilenceSettings(
+            enabled = prefs.getBoolean(KEY_SILENCE_ENABLED, false),
+            minutes = prefs.getInt(KEY_SILENCE_MINUTES, 10)
+                .coerceIn(SilenceSettings.MIN_MINUTES, SilenceSettings.MAX_MINUTES),
+            start = SilenceStart.fromId(prefs.getString(KEY_SILENCE_START, null))
+        )
+        set(value) {
+            prefs.edit()
+                .putBoolean(KEY_SILENCE_ENABLED, value.enabled)
+                .putInt(KEY_SILENCE_MINUTES, value.minutes)
+                .putString(KEY_SILENCE_START, value.start.id)
+                .apply()
+        }
+
+    // State of a quiet period that is running right now (so it can be ended even after a restart)
+    var silenceActive: Boolean
+        get() = prefs.getBoolean(KEY_SILENCE_ACTIVE, false)
+        set(value) { prefs.edit().putBoolean(KEY_SILENCE_ACTIVE, value).apply() }
+
+    var silenceEndMillis: Long
+        get() = prefs.getLong(KEY_SILENCE_END, 0L)
+        set(value) { prefs.edit().putLong(KEY_SILENCE_END, value).apply() }
+
+    /** The ringer mode the phone had before the quiet period began. */
+    var silencePreviousMode: Int
+        get() = prefs.getInt(KEY_SILENCE_PREV_MODE, -1)
+        set(value) { prefs.edit().putInt(KEY_SILENCE_PREV_MODE, value).apply() }
+
+    /** The ringer mode this app switched to, used to tell whether the user changed it meanwhile. */
+    var silenceAppliedMode: Int
+        get() = prefs.getInt(KEY_SILENCE_APPLIED_MODE, -1)
+        set(value) { prefs.edit().putInt(KEY_SILENCE_APPLIED_MODE, value).apply() }
 
     fun getAlarmConfig(prayer: PrayerType): PrayerAlarmConfig {
         val enabledKey = "alarm_enabled_${prayer.id}"
@@ -89,6 +146,16 @@ class PrayerPreferences(context: Context) {
         private const val KEY_CITY_ID = "selected_city_id"
         private const val KEY_APP_THEME = "app_theme_palette"
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_CLOCK_24H = "clock_24h"
+        private const val KEY_FONT_SCALE = "font_scale"
+        private const val KEY_APP_FONT = "app_font"
+        private const val KEY_SILENCE_ENABLED = "silence_enabled"
+        private const val KEY_SILENCE_MINUTES = "silence_minutes"
+        private const val KEY_SILENCE_START = "silence_start"
+        private const val KEY_SILENCE_ACTIVE = "silence_active"
+        private const val KEY_SILENCE_END = "silence_end_millis"
+        private const val KEY_SILENCE_PREV_MODE = "silence_prev_mode"
+        private const val KEY_SILENCE_APPLIED_MODE = "silence_applied_mode"
         private const val KEY_SOUND_TYPE = "sound_type"
         private const val KEY_IS_CUSTOM_SOUND = "is_custom_sound"
         private const val KEY_CUSTOM_SOUND_URI = "custom_sound_uri"

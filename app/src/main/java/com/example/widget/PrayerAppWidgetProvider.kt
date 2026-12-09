@@ -20,6 +20,8 @@ import com.example.data.model.PrayerType
 import com.example.data.preferences.PrayerPreferences
 import com.example.data.repository.PrayerRepository
 import com.example.telemetry.AnnouncementRepository
+import com.example.util.ClockFormat
+import com.example.util.HijriUtils
 import com.example.util.PrayerDateUtils
 import java.util.Calendar
 import java.util.Locale
@@ -173,6 +175,7 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
             val monthLabel = PrayerDateUtils.getArabicMonthName(currentCalMonth)
             val dateChipText = "$currentCalDay $monthLabel"
 
+            val use24 = preferences.use24HourClock
             val todayAdjusted = repository.getAdjustedDayPrayers(
                 currentCalMonth,
                 currentCalDay,
@@ -209,7 +212,7 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
                 prayerLabel = "🕌 جارية الآن"
                 prayerName = activeIqama.prayer.arabicName
                 val currentPrayerItem = todayAdjusted.find { it.type == activeIqama.prayer }
-                prayerTimeFormatted = currentPrayerItem?.adjustedTime ?: "--:--"
+                prayerTimeFormatted = currentPrayerItem?.adjustedTime?.let { ClockFormat.format(it, use24) } ?: "--:--"
                 countdownTitle = "الأذان:"
 
                 // Row 1: Adhan has already sounded ("تم رفعه")
@@ -239,7 +242,7 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
 
                 prayerLabel = "الصلاة القادمة"
                 prayerName = nextPrayer.type.arabicName
-                prayerTimeFormatted = nextPrayer.adjustedTime
+                prayerTimeFormatted = ClockFormat.format(nextPrayer.adjustedTime, use24)
                 countdownTitle = "باقي للأذان:"
 
                 // Row 1: Live Chronometer counting down to Adhan second-by-second
@@ -256,7 +259,7 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
                 val iqamaMinuteTotal = nextPrayer.hour24 * 60 + nextPrayer.minute + nextPrayer.type.iqamaMinutes
                 val iqamaHour = (iqamaMinuteTotal / 60) % 24
                 val iqamaMin = iqamaMinuteTotal % 60
-                val iqamaTimeStr = String.format(Locale.US, "%02d:%02d", iqamaHour, iqamaMin)
+                val iqamaTimeStr = ClockFormat.format(iqamaHour, iqamaMin, use24)
                 views.setTextViewText(R.id.widget_iqama_title, "موعد الإقامة:")
                 views.setTextViewText(R.id.widget_iqama_time, "$iqamaTimeStr (${nextPrayer.type.iqamaMinutes} د)")
 
@@ -282,7 +285,7 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
                 if (tomorrowFajr != null) {
                     prayerLabel = "صلاة الغد"
                     prayerName = tomorrowFajr.type.arabicName
-                    prayerTimeFormatted = tomorrowFajr.adjustedTime
+                    prayerTimeFormatted = ClockFormat.format(tomorrowFajr.adjustedTime, use24)
                     countdownTitle = "باقي للأذان:"
 
                     val currentTotalSec = currentHour * 3600L + currentMinute * 60L + currentSecond
@@ -304,7 +307,7 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
                     val iqamaMinuteTotal = tomorrowFajr.hour24 * 60 + tomorrowFajr.minute + tomorrowFajr.type.iqamaMinutes
                     val iqamaHour = (iqamaMinuteTotal / 60) % 24
                     val iqamaMin = iqamaMinuteTotal % 60
-                    val iqamaTimeStr = String.format(Locale.US, "%02d:%02d", iqamaHour, iqamaMin)
+                    val iqamaTimeStr = ClockFormat.format(iqamaHour, iqamaMin, use24)
                     views.setTextViewText(R.id.widget_iqama_title, "موعد الإقامة:")
                     views.setTextViewText(R.id.widget_iqama_time, "$iqamaTimeStr (${tomorrowFajr.type.iqamaMinutes} د)")
 
@@ -339,6 +342,21 @@ class PrayerAppWidgetProvider : AppWidgetProvider() {
 
             views.setTextViewText(R.id.widget_app_title, "نداء • ${repository.getSelectedCity().name}")
             views.setTextViewText(R.id.widget_date_chip, dateChipText)
+
+            // Hijri date and the time left until Ramadan
+            val hijriText = HijriUtils.hijriOf(now)?.let { HijriUtils.format(it) } ?: ""
+            views.setTextViewText(R.id.widget_hijri, hijriText)
+            views.setViewVisibility(R.id.widget_hijri, if (hijriText.isEmpty()) View.GONE else View.VISIBLE)
+            val ramadan = HijriUtils.ramadanInfo(now)
+            if (ramadan == null) {
+                views.setViewVisibility(R.id.widget_ramadan, View.GONE)
+            } else {
+                views.setViewVisibility(R.id.widget_ramadan, View.VISIBLE)
+                views.setTextViewText(
+                    R.id.widget_ramadan,
+                    listOfNotNull(ramadan.headline, ramadan.monthsLine).joinToString("\n")
+                )
+            }
             views.setTextViewText(R.id.widget_prayer_label, prayerLabel)
             views.setTextViewText(R.id.widget_prayer_name, prayerName)
             views.setTextViewText(R.id.widget_prayer_time, prayerTimeFormatted)

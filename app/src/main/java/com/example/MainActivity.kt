@@ -104,7 +104,12 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            MyApplicationTheme(darkTheme = darkTheme, appPalette = uiState.appPalette) {
+            MyApplicationTheme(
+                darkTheme = darkTheme,
+                appPalette = uiState.appPalette,
+                appFont = uiState.appFont,
+                fontScale = uiState.fontScale
+            ) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     ForceUpdateGate {
                         LuxorPrayerApp(
@@ -302,6 +307,10 @@ fun LuxorPrayerApp(
                             onThemeModeChange = { mode ->
                                 viewModel.setThemeMode(mode)
                             },
+                            onUse24HourClockChange = viewModel::setUse24HourClock,
+                            onFontScaleChange = viewModel::setFontScale,
+                            onAppFontChange = viewModel::setAppFont,
+                            onSilenceChange = viewModel::setSilenceSettings,
                             onAlarmConfigChange = { prayer, enabled, offset ->
                                 viewModel.updateAlarmConfig(prayer, enabled, offset)
                             },

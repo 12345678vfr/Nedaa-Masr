@@ -140,6 +140,9 @@ data class SoundConfig(
     companion object {
         const val SOUND_TYPE_TAKBEER = "takbeer"
         const val SOUND_TYPE_MADINAH = "madinah"
+        const val SOUND_TYPE_NAQSHBANDI = "naqshbandi"
+        const val SOUND_TYPE_ABDELBASET = "abdulbasit"
+        const val SOUND_TYPE_LAST_CALL = "last_call"
         const val SOUND_TYPE_CUSTOM = "custom"
     }
 }

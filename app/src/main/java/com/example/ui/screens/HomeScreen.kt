@@ -321,7 +321,7 @@ fun HomeScreen(
                             }
 
                             Text(
-                                text = "موعد الأذان: ${uiState.nextPrayer.formatted12h}",
+                                text = "موعد الأذان: ${com.example.util.ClockFormat.format(uiState.nextPrayer.adjustedTime, uiState.use24HourClock)}",
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     color = Color(0xCCFFFFFF),
                                     fontWeight = FontWeight.Medium
@@ -359,6 +359,15 @@ fun HomeScreen(
                             )
                         )
                     }
+                }
+            }
+        }
+
+        // Time left until Ramadan, in days and in months
+        uiState.ramadan?.let { ramadan ->
+            item {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    com.example.ui.components.RamadanCard(info = ramadan)
                 }
             }
         }
@@ -609,7 +618,7 @@ fun HomeScreen(
         // Prayer Cards list
         items(uiState.dayPrayers) { prayerItem ->
             Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                PrayerCard(item = prayerItem)
+                PrayerCard(item = prayerItem, use24HourClock = uiState.use24HourClock)
             }
         }
     }

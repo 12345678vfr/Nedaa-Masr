@@ -64,6 +64,9 @@ fun MonthScheduleScreen(
     val monthName = monthSchedule.monthName
     val totalDays = monthSchedule.days.size
     val supportedMonths = repository.getSupportedMonths()
+    val use24 = uiState.use24HourClock
+    fun clock(t: String) = com.example.util.ClockFormat.format(t, use24)
+    val cellW = if (use24) 64.dp else 84.dp
 
     LaunchedEffect(uiState.selectedMonth) {
         monthTabListState.animateScrollToItem((uiState.selectedMonth - 1).coerceAtLeast(0))
@@ -195,13 +198,13 @@ fun MonthScheduleScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TableHeaderCell("اليوم", width = 52.dp)
-                    TableHeaderCell("الفجر", width = 64.dp)
-                    TableHeaderCell("الشروق", width = 64.dp)
-                    TableHeaderCell("الظهر", width = 64.dp)
-                    TableHeaderCell("العصر", width = 64.dp)
-                    if (hasSunset) TableHeaderCell("الغروب", width = 64.dp)
-                    TableHeaderCell("المغرب", width = 64.dp)
-                    TableHeaderCell("العشاء", width = 64.dp)
+                    TableHeaderCell("الفجر", width = cellW)
+                    TableHeaderCell("الشروق", width = cellW)
+                    TableHeaderCell("الظهر", width = cellW)
+                    TableHeaderCell("العصر", width = cellW)
+                    if (hasSunset) TableHeaderCell("الغروب", width = cellW)
+                    TableHeaderCell("المغرب", width = cellW)
+                    TableHeaderCell("العشاء", width = cellW)
                 }
 
                 // Table Rows
@@ -213,15 +216,15 @@ fun MonthScheduleScreen(
                         val isToday = (uiState.selectedMonth == currentCalMonth && day.day == currentCalDay)
                         val isSelected = (day.day == uiState.selectedDay)
 
-                        val fajr = repository.computeAdjustedTime(day.fajr, uiState.timeMode, monthSchedule.baseTimezone).time24
-                        val sunrise = repository.computeAdjustedTime(day.sunrise, uiState.timeMode, monthSchedule.baseTimezone).time24
-                        val dhuhr = repository.computeAdjustedTime(day.dhuhr, uiState.timeMode, monthSchedule.baseTimezone).time24
-                        val asr = repository.computeAdjustedTime(day.asr, uiState.timeMode, monthSchedule.baseTimezone).time24
+                        val fajr = clock(repository.computeAdjustedTime(day.fajr, uiState.timeMode, monthSchedule.baseTimezone).time24)
+                        val sunrise = clock(repository.computeAdjustedTime(day.sunrise, uiState.timeMode, monthSchedule.baseTimezone).time24)
+                        val dhuhr = clock(repository.computeAdjustedTime(day.dhuhr, uiState.timeMode, monthSchedule.baseTimezone).time24)
+                        val asr = clock(repository.computeAdjustedTime(day.asr, uiState.timeMode, monthSchedule.baseTimezone).time24)
                         val sunset = day.sunset?.let {
-                            repository.computeAdjustedTime(it, uiState.timeMode, monthSchedule.baseTimezone).time24
+                            clock(repository.computeAdjustedTime(it, uiState.timeMode, monthSchedule.baseTimezone).time24)
                         }
-                        val maghrib = repository.computeAdjustedTime(day.maghrib, uiState.timeMode, monthSchedule.baseTimezone).time24
-                        val isha = repository.computeAdjustedTime(day.isha, uiState.timeMode, monthSchedule.baseTimezone).time24
+                        val maghrib = clock(repository.computeAdjustedTime(day.maghrib, uiState.timeMode, monthSchedule.baseTimezone).time24)
+                        val isha = clock(repository.computeAdjustedTime(day.isha, uiState.timeMode, monthSchedule.baseTimezone).time24)
 
                         val rowBackground = when {
                             isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
@@ -244,15 +247,15 @@ fun MonthScheduleScreen(
                                 isHighlight = isToday || isSelected,
                                 isBold = true
                             )
-                            TableCell(text = fajr, width = 64.dp)
-                            TableCell(text = sunrise, width = 64.dp, isSecondary = true)
-                            TableCell(text = dhuhr, width = 64.dp)
-                            TableCell(text = asr, width = 64.dp)
+                            TableCell(text = fajr, width = cellW)
+                            TableCell(text = sunrise, width = cellW, isSecondary = true)
+                            TableCell(text = dhuhr, width = cellW)
+                            TableCell(text = asr, width = cellW)
                             if (hasSunset) {
-                                TableCell(text = sunset ?: "--:--", width = 64.dp, isSecondary = true)
+                                TableCell(text = sunset ?: "--:--", width = cellW, isSecondary = true)
                             }
-                            TableCell(text = maghrib, width = 64.dp)
-                            TableCell(text = isha, width = 64.dp)
+                            TableCell(text = maghrib, width = cellW)
+                            TableCell(text = isha, width = cellW)
                         }
                     }
                 }
