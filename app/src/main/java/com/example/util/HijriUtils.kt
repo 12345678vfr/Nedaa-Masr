@@ -101,7 +101,7 @@ object HijriUtils {
         val moved = shifted(today, offsetDays)
         val hijri = hijriAt(moved) ?: return null
         if (hijri.month == RAMADAN) {
-            return RamadanInfo("نحن في رمضان — اليوم ${hijri.day} من الشهر الكريم", null, true)
+            return RamadanInfo("نحن في رمضان — اليوم ${hijri.day} من الشهر الكريم", null, inRamadan = true)
         }
         val targetYear = if (hijri.month < RAMADAN) hijri.year else hijri.year + 1
         val target = gregorianOf(targetYear, RAMADAN, 1) ?: return null
